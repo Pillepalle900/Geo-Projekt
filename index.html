@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geo-Expedition: Tropen, Savannen & Wüsten</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Outfit', 'sans-serif'],
+                    },
+                    colors: {
+                        expedition: {
+                            950: '#0f1f1a',
+                            900: '#162e26',
+                            800: '#1e4035',
+                            100: '#eef4f1',
+                            50: '#f7faf8',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #eef4f1;
+            color: #162e26;
+            overflow-x: hidden;
+        }
+        .card-elevated {
+            box-shadow: 0 14px 36px -6px rgba(15, 31, 26, 0.14), 0 4px 12px -2px rgba(15, 31, 26, 0.08);
+        }
+        @keyframes popIn {
+            0% { opacity: 0; transform: translateY(10px) scale(0.98); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .animate-pop {
+            animation: popIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #e2ece7; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #2d5a4b; border-radius: 4px; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-amber-400 selection:text-slate-950">
+
+    <!-- STICKY EXPEDITION HEADER -->
+    <header id="game-header" class="hidden bg-expedition-950 text-white sticky top-0 z-30 shadow-xl border-b-4 border-amber-500">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <button onclick="confirmReturnHome()" title="Zur Startauswahl" class="w-10 h-10 rounded-xl bg-amber-500 hover:bg-amber-400 text-expedition-950 flex items-center justify-center font-display font-black text-xl shadow transition">
+                    🧭
+                </button>
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <h1 class="font-display font-extrabold text-base sm:text-xl tracking-wide leading-none">GEO-EXPEDITION</h1>
+                        <span id="header-mode-pill" class="text-[10px] sm:text-xs font-extrabold uppercase px-2 py-0.5 rounded-full bg-white/15 text-amber-300">
+                            Alle Zonen
+                        </span>
+                    </div>
+                    <p id="header-player-name" class="text-xs text-slate-300 mt-0.5">Forscher/in: Gast</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="bg-white/10 px-3 py-1.5 rounded-xl border border-white/15 flex items-center gap-1.5 text-xs sm:text-sm font-bold">
+                    <span>⏱️</span>
+                    <span id="timer-display">00:00</span>
+                </div>
+                <div class="bg-white/10 px-3 py-1.5 rounded-xl border border-white/15 flex items-center gap-1.5 text-xs sm:text-sm font-bold text-amber-400">
+                    <span>⭐</span>
+                    <span id="score-display">0 Pkt.</span>
+                </div>
+                <button onclick="openArchive()" class="bg-amber-500 hover:bg-amber-400 text-expedition-950 font-extrabold px-3.5 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-2 transition shadow-md active:scale-95">
+                    <span>📚</span>
+                    <span class="hidden sm:inline">Expeditions-Archiv</span>
+                    <span class="sm:hidden">Archiv</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Station Progress Strip -->
+        <div class="bg-black/35 border-t border-white/10 px-4 py-2 overflow-x-auto">
+            <div id="progress-strip" class="max-w-6xl mx-auto flex items-center gap-1.5 min-w-max">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN VIEWPORT -->
+    <main class="flex-grow flex flex-col items-center justify-center p-4 sm:p-6">
+
+        <!-- 1. START & EXPEDITION SELECTION SCREEN -->
+        <section id="start-screen" class="w-full max-w-5xl bg-white rounded-3xl overflow-hidden card-elevated border-4 border-expedition-950 animate-pop">
+            <div class="bg-expedition-950 text-white p-6 sm:p-10 relative overflow-hidden">
+                <div class="max-w-3xl relative z-10">
+                    <span class="inline-block bg-amber-500 text-expedition-950 text-xs font-black uppercase tracking-widest px-3 py-1 rounded-full mb-3">
+                        Interaktives Geographie-Lernspiel • Klasse 7/8/9
+                    </span>
+                    <h1 class="font-display font-black text-3xl sm:text-5xl leading-tight mb-3">
+                        GEO-EXPEDITION:<br>
+                        <span class="text-emerald-400">TROPEN</span>, <span class="text-amber-400">SAVANNEN</span> & <span class="text-orange-400">WÜSTEN</span>
+                    </h1>
+                    <p class="text-slate-200 text-sm sm:text-base leading-relaxed">
+                        Erforsche die Klima- und Vegetationszonen der Tropen und Ariden Subtropen! Nutze jederzeit das integrierte <strong>Expeditions-Archiv</strong> mit allen Klimadiagrammen, Stockwerk-Grafiken, Bodenprofilen und Wüsten-Modellen.
+                    </p>
+                </div>
+            </div>
+
+            <div class="p-6 sm:p-8 bg-expedition-50 space-y-6">
+                <!-- Player Name Input -->
+                <div class="bg-white p-4 sm:p-5 rounded-2xl border-2 border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <label for="player-name" class="font-display font-extrabold text-expedition-950 text-base block">
+                            👤 Dein Forscher- oder Teamname
+                        </label>
+                        <p class="text-xs text-slate-600">Erscheint am Ende auf deinem persönlichen Expeditions-Zertifikat.</p>
+                    </div>
+                    <input type="text" id="player-name" placeholder="z.B. Team Sahel oder Lena" maxlength="32"
+                        class="sm:w-72 px-4 py-2.5 rounded-xl border-2 border-slate-300 focus:border-amber-500 focus:outline-none font-bold text-sm text-expedition-950">
+                </div>
+
+                <!-- Route Selection Cards -->
+                <div>
+                    <h2 class="font-display font-extrabold text-lg text-expedition-950 mb-3">
+                        🗺️ Wähle deine Expeditions-Route:
+                    </h2>
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <!-- Full Expedition -->
+                        <button onclick="startExpedition('ALL')" class="md:col-span-2 text-left bg-gradient-to-r from-expedition-950 to-expedition-800 hover:from-expedition-900 hover:to-expedition-800 text-white p-5 sm:p-6 rounded-2xl border-2 border-amber-500 shadow-lg transition group flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div>
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="bg-amber-500 text-expedition-950 text-xs font-black uppercase px-2.5 py-0.5 rounded-full">Empfohlen • Gesamtdurchlauf</span>
+                                    <span class="text-xs text-amber-300 font-bold">15 Stationen</span>
+                                </div>
+                                <h3 class="font-display font-extrabold text-xl sm:text-2xl group-hover:text-amber-300 transition">
+                                    🌍 Komplette Expedition: Vom Regenwald bis in die Wüste
+                                </h3>
+                                <p class="text-xs sm:text-sm text-slate-200 mt-1">
+                                    Durchquere alle drei Klimazonen (Gruppe A, B und C) und erhalte das große Gesamt-Zertifikat.
+                                </p>
+                            </div>
+                            <span class="bg-amber-500 text-expedition-950 font-display font-extrabold px-5 py-3 rounded-xl text-sm shrink-0 text-center group-hover:scale-105 transition">
+                                Starten →
+                            </span>
+                        </button>
+
+                        <!-- Group A -->
+                        <button onclick="startExpedition('A')" class="text-left bg-white hover:bg-emerald-50/70 p-5 rounded-2xl border-2 border-emerald-600/40 hover:border-emerald-600 shadow-sm transition flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="bg-emerald-100 text-emerald-900 text-xs font-extrabold px-2.5 py-1 rounded-lg">Gruppe A • 5 Stationen</span>
+                                    <span class="text-2xl">🌴</span>
+                                </div>
+                                <h3 class="font-display font-extrabold text-lg text-emerald-950">Immergrüner Tropischer Regenwald</h3>
+                                <p class="text-xs text-slate-600 mt-1">Stockwerkbau, Ferralsol & Mykorrhiza, Epiphyten, Mahagoni & Kautschuk.</p>
+                            </div>
+                            <span class="mt-4 text-xs font-extrabold text-emerald-800">Route A starten →</span>
+                        </button>
+
+                        <!-- Group B -->
+                        <button onclick="startExpedition('B')" class="text-left bg-white hover:bg-amber-50/70 p-5 rounded-2xl border-2 border-amber-600/40 hover:border-amber-600 shadow-sm transition flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="bg-amber-100 text-amber-950 text-xs font-extrabold px-2.5 py-1 rounded-lg">Gruppe B • 5 Stationen</span>
+                                    <span class="text-2xl">🦁</span>
+                                </div>
+                                <h3 class="font-display font-extrabold text-lg text-amber-950">Savannen – Wechselfeuchte Tropen</h3>
+                                <p class="text-xs text-slate-600 mt-1">Klimadiagramme (Bangui, Birao, Abéché), Afrika-Zonen, Baobab & Savannen-Matrix.</p>
+                            </div>
+                            <span class="mt-4 text-xs font-extrabold text-amber-800">Route B starten →</span>
+                        </button>
+
+                        <!-- Group C -->
+                        <button onclick="startExpedition('C')" class="md:col-span-2 text-left bg-white hover:bg-orange-50/70 p-5 rounded-2xl border-2 border-orange-600/40 hover:border-orange-600 shadow-sm transition flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <div class="flex items-center gap-2 mb-1.5">
+                                    <span class="bg-orange-100 text-orange-950 text-xs font-extrabold px-2.5 py-1 rounded-lg">Gruppe C • 5 Stationen</span>
+                                    <span class="text-xl">🏜️</span>
+                                </div>
+                                <h3 class="font-display font-extrabold text-lg text-orange-950">Subtropische Wüsten & Desertifikation</h3>
+                                <p class="text-xs text-slate-600 mt-0.5">Wendekreis-, Binnen- & Küstenwüsten, Insolation & Kernsprung, Hamada/Serir/Erg, Flora & Fauna.</p>
+                            </div>
+                            <span class="text-xs font-extrabold text-orange-800 shrink-0">Route C starten →</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Quick Archive Preview -->
+                <div class="pt-2 flex justify-center">
+                    <button onclick="openArchive()" class="text-xs sm:text-sm font-bold text-expedition-900 hover:text-amber-700 underline flex items-center gap-1.5">
+                        <span>📚</span>
+                        <span>Vorab ins Expeditions-Archiv (alle Texte, Klimadiagramme & Schaubilder) schauen</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. ACTIVE STATION STAGE -->
+        <section id="station-stage" class="hidden w-full max-w-4xl">
+            <div id="station-card-frame" class="bg-white rounded-3xl overflow-hidden card-elevated border-4 border-emerald-800 transition-colors duration-300">
+                <!-- Station Header Banner -->
+                <div id="station-banner" class="bg-emerald-900 text-white px-6 py-5 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3.5">
+                        <div id="station-zone-icon" class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/15 border border-white/25 text-2xl sm:text-3xl flex items-center justify-center shrink-0">
+                            🌴
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-0.5">
+                                <span id="station-zone-label">Zone A: Tropischer Regenwald</span>
+                                <span>•</span>
+                                <span id="station-step-label">Station 1 von 15</span>
+                            </div>
+                            <h2 id="station-title" class="font-display font-extrabold text-xl sm:text-2xl tracking-tight">
+                                Globale Verbreitung & Klima-Logik
+                            </h2>
+                        </div>
+                    </div>
+
+                    <button onclick="openContextualArchive()" class="bg-white/15 hover:bg-amber-500 hover:text-expedition-950 text-white border border-white/25 font-bold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 transition shrink-0">
+                        <span>📖</span>
+                        <span id="station-ref-btn">Material öffnen</span>
+                    </button>
+                </div>
+
+                <!-- Station Content -->
+                <div class="p-5 sm:p-8 bg-slate-50/70">
+                    <!-- Task Description Box -->
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border-l-4 border-amber-500 shadow-sm mb-6">
+                        <span class="text-[11px] font-black uppercase tracking-wider text-amber-700 block mb-1">📋 Forschungsauftrag</span>
+                        <p id="station-task" class="text-slate-900 font-medium text-sm sm:text-base leading-relaxed"></p>
+                    </div>
+
+                    <!-- Interactive Task Workspace -->
+                    <div id="workspace" class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-inner">
+                        <!-- Rendered dynamically -->
+                    </div>
+
+                    <!-- Feedback & Material Proof -->
+                    <div id="feedback-area" class="hidden mt-6 p-5 rounded-2xl border-2 animate-pop">
+                        <!-- Rendered dynamically -->
+                    </div>
+
+                    <!-- Bottom Navigation Bar -->
+                    <div class="mt-6 pt-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                        <button id="btn-prev" onclick="stepStation(-1)" class="px-4 py-2.5 rounded-xl font-bold text-sm text-slate-700 hover:bg-slate-200/70 transition disabled:opacity-30">
+                            ← Vorherige Station
+                        </button>
+
+                        <div class="flex flex-wrap items-center gap-3 ml-auto">
+                            <button id="btn-check" onclick="evaluateStation()" class="bg-amber-500 hover:bg-amber-400 text-expedition-950 font-display font-extrabold px-6 py-3 rounded-2xl shadow-md transition flex items-center gap-2 active:scale-95">
+                                <span>✓ Lösung prüfen</span>
+                            </button>
+                            <button id="btn-next" onclick="advanceStation()" class="hidden bg-expedition-950 hover:bg-expedition-800 text-white font-display font-bold px-6 py-3 rounded-2xl shadow-md transition flex items-center gap-2 active:scale-95">
+                                <span>Weiter →</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. EVALUATION & CERTIFICATE SCREEN -->
+        <section id="result-screen" class="hidden w-full max-w-5xl animate-pop">
+            <div class="bg-white rounded-3xl overflow-hidden card-elevated border-4 border-expedition-950">
+                <!-- Banner -->
+                <div class="bg-expedition-950 text-white p-8 text-center">
+                    <div class="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-amber-500 text-expedition-950 text-4xl shadow-xl mb-3">
+                        🏆
+                    </div>
+                    <p class="text-amber-400 font-black uppercase tracking-widest text-xs mb-1">Expedition abgeschlossen</p>
+                    <h2 class="font-display font-black text-3xl sm:text-4xl mb-2">AUSWERTUNG & ZERTIFIKAT</h2>
+                    <p class="text-slate-300 text-sm max-w-xl mx-auto">
+                        Hier findest du deine Leistungsbilanz nach Klimazonen, persönliche Lernempfehlungen und deine Geo-Urkunde.
+                    </p>
+                </div>
+
+                <div class="p-6 sm:p-8 bg-expedition-50 space-y-8">
+                    <!-- Top Metrics -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200 text-center shadow-sm">
+                            <p class="text-xs font-bold text-slate-500 uppercase">Gesamtpunkte</p>
+                            <p id="res-total-score" class="font-display font-black text-2xl sm:text-3xl text-expedition-950 mt-1">0 / 150</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200 text-center shadow-sm">
+                            <p class="text-xs font-bold text-slate-500 uppercase">Gelöste Stationen</p>
+                            <p id="res-solved-count" class="font-display font-black text-2xl sm:text-3xl text-emerald-700 mt-1">15 / 15</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200 text-center shadow-sm">
+                            <p class="text-xs font-bold text-slate-500 uppercase">Benötigte Zeit</p>
+                            <p id="res-time" class="font-display font-black text-2xl sm:text-3xl text-expedition-950 mt-1">00:00</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border border-slate-200 text-center shadow-sm">
+                            <p class="text-xs font-bold text-slate-500 uppercase">Forscher-Rang</p>
+                            <p id="res-rank" class="font-display font-extrabold text-base sm:text-lg text-amber-600 mt-2">Geo-Experte/in</p>
+                        </div>
+                    </div>
+
+                    <!-- Zone Breakdown Progress Bars -->
+                    <div id="zone-breakdown-box" class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                        <h3 class="font-display font-extrabold text-lg text-expedition-950">📊 Auswertung nach Klimazonen</h3>
+                        <div id="zone-bars-container" class="space-y-4">
+                            <!-- Filled dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Individual Learning Recommendations -->
+                    <div id="recommendations-box" class="bg-amber-50 p-5 sm:p-6 rounded-2xl border-2 border-amber-300 space-y-3">
+                        <h3 class="font-display font-extrabold text-lg text-amber-950 flex items-center gap-2">
+                            <span>💡</span> Persönliche Lernempfehlung
+                        </h3>
+                        <div id="recommendations-list" class="text-sm text-amber-950 space-y-2">
+                            <!-- Filled dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Detailed Station Table -->
+                    <div class="bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-sm">
+                        <h3 class="font-display font-extrabold text-lg text-expedition-950 mb-4">📋 Übersicht aller bearbeiteten Stationen</h3>
+                        <div id="station-summary-list" class="space-y-2.5">
+                            <!-- Filled dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Certificate Card -->
+                    <div class="bg-gradient-to-br from-expedition-950 via-expedition-900 to-slate-900 text-white rounded-3xl p-6 sm:p-8 border-4 border-amber-500 shadow-2xl">
+                        <div class="border-2 border-amber-500/40 rounded-2xl p-6 text-center">
+                            <p class="text-amber-400 font-black tracking-widest text-xs uppercase mb-2">Offizielle Geo-Expeditions-Urkunde</p>
+                            <h4 id="cert-title" class="font-display font-black text-2xl sm:text-3xl text-white mb-3">
+                                KLIMAZONEN-EXPERTE / IN
+                            </h4>
+                            <p class="text-slate-300 text-sm mb-1">Verliehen an</p>
+                            <p id="cert-name" class="font-display font-black text-2xl sm:text-3xl text-amber-400 underline decoration-amber-400/50 underline-offset-4 mb-4">
+                                Forscher/in
+                            </p>
+                            <p id="cert-desc" class="text-xs sm:text-sm text-slate-200 max-w-xl mx-auto leading-relaxed mb-5">
+                                für die erfolgreiche Erforschung und Analyse der ökologischen Zusammenhänge in den Tropen und Ariden Subtropen.
+                            </p>
+                            <div id="cert-badges" class="flex flex-wrap justify-center gap-2 mb-5">
+                                <!-- Badges -->
+                            </div>
+                            <div class="flex justify-between items-center text-xs text-slate-400 pt-4 border-t border-white/15">
+                                <span id="cert-date">Datum: Heute</span>
+                                <span>Geographie • Tropen, Savannen & Wüsten</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Action Buttons -->
+                    <div class="flex flex-wrap items-center justify-center gap-4">
+                        <button id="btn-retry-wrong" onclick="startRetryMode()" class="hidden bg-amber-500 hover:bg-amber-400 text-expedition-950 font-extrabold px-6 py-3.5 rounded-2xl shadow transition flex items-center gap-2">
+                            <span>🔄</span>
+                            <span>Fehlerhafte Stationen gezielt wiederholen</span>
+                        </button>
+                        <button onclick="copyReport()" class="bg-slate-200 hover:bg-slate-300 text-slate-900 font-bold px-6 py-3.5 rounded-2xl transition flex items-center gap-2">
+                            <span>📋</span>
+                            <span id="copy-label">Auswertung kopieren</span>
+                        </button>
+                        <button onclick="returnToStart()" class="bg-expedition-950 hover:bg-expedition-800 text-white font-bold px-6 py-3.5 rounded-2xl shadow transition flex items-center gap-2">
+                            <span>🧭</span>
+                            <span>Neue Route wählen</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- EXPEDITIONS-ARCHIV MODAL (ALL MATERIALS A, B, C) -->
+    <div id="archive-modal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-6">
+        <div class="bg-white w-full max-w-5xl max-h-[90vh] rounded-3xl overflow-hidden shadow-2xl border-4 border-expedition-950 flex flex-col animate-pop">
+            <div class="bg-expedition-950 text-white px-6 py-4 flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-3">
+                    <span class="text-2xl">📚</span>
+                    <div>
+                        <h3 class="font-display font-extrabold text-lg sm:text-xl">EXPEDITIONS-ARCHIV (NACHSCHLAGEWERK)</h3>
+                        <p class="text-xs text-slate-300">Alle Texte, Klimadiagramm-Daten, Tabellen und Diagramme der Arbeitsblätter A, B und C</p>
+                    </div>
+                </div>
+                <button onclick="closeArchive()" class="w-10 h-10 rounded-xl bg-white/15 hover:bg-amber-500 hover:text-expedition-950 text-white font-bold text-xl flex items-center justify-center transition">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Tabs -->
+            <div class="bg-slate-100 px-4 py-2.5 flex gap-2 overflow-x-auto border-b border-slate-200 shrink-0">
+                <button onclick="switchArchiveTab('A')" id="arch-tab-A" class="arch-tab px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-emerald-800 text-white transition shrink-0">
+                    🌴 Zone A: Tropischer Regenwald
+                </button>
+                <button onclick="switchArchiveTab('B')" id="arch-tab-B" class="arch-tab px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-white text-slate-800 hover:bg-slate-200 transition shrink-0">
+                    🦁 Zone B: Savannen & Klimadiagramme
+                </button>
+                <button onclick="switchArchiveTab('C')" id="arch-tab-C" class="arch-tab px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm bg-white text-slate-800 hover:bg-slate-200 transition shrink-0">
+                    🏜️ Zone C: Subtropische Wüsten
+                </button>
+            </div>
+
+            <!-- Scrollable Archive Content -->
+            <div id="archive-body" class="p-5 sm:p-7 overflow-y-auto space-y-6 text-sm text-slate-800 leading-relaxed">
+                <!-- Populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // 1. ARCHIVE CONTENT (ALL MATERIALS FROM WORKSHEETS A, B & C)
+        // =========================================================================
+        const ARCHIVE_CONTENT = {
+            A: `
+                <div class="space-y-6">
+                    <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-200">
+                        <h4 class="font-display font-extrabold text-lg text-emerald-950">Gruppe A: Ökosystem Immergrüner Tropischer Regenwald (BS. 34–35)</h4>
+                        <p class="text-xs text-emerald-800 mt-1">Verbreitung am Äquator (Innere Tropen) durch ganzjährig zenitalen Sonnenstand, Innertropische Konvergenzzone (ITC), Tageszeitenklima und 10–12 humide Monate.</p>
+                    </div>
+
+                    <!-- M1 Stockwerkbau -->
+                    <div class="bg-white rounded-2xl border-2 border-emerald-200 overflow-hidden">
+                        <div class="bg-emerald-800 text-white px-4 py-2.5 font-bold text-sm">M1: Stockwerkbau & Mikroklima (von oben nach unten)</div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs sm:text-sm border-collapse">
+                                <thead class="bg-emerald-50 text-emerald-950 font-bold">
+                                    <tr>
+                                        <th class="p-3 border-b">Stockwerk</th>
+                                        <th class="p-3 border-b">Höhe</th>
+                                        <th class="p-3 border-b">Bäume / ha</th>
+                                        <th class="p-3 border-b">Licht, Temperatur & Luftfeuchtigkeit</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200">
+                                    <tr>
+                                        <td class="p-3 font-bold text-emerald-900">Einzelne Baumriesen</td>
+                                        <td class="p-3">50 – 80 m</td>
+                                        <td class="p-3">wenige (ca. 1–5)</td>
+                                        <td class="p-3">Direkte Sonneneinstrahlung (100 % Helligkeit), 35–40 °C, hohe Verdunstung, geringere Luftfeuchte.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3 font-bold text-emerald-900">Obere Baumschicht (Kronendach)</td>
+                                        <td class="p-3">30 – 40 m</td>
+                                        <td class="p-3">ca. 5–10</td>
+                                        <td class="p-3">Geschlossenes Blätterdach (fängt Großteil des Lichts ab); Lebensraum von ca. 2/3 aller Arten.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3 font-bold text-emerald-900">Untere Baumschicht</td>
+                                        <td class="p-3">ca. 12 – 25 m</td>
+                                        <td class="p-3">Spitze: bis 27 Bäume/ha (bei ca. 10–12 m)</td>
+                                        <td class="p-3">Diffuse Sonneneinstrahlung, abtropfender Regen, hohe Luftfeuchtigkeit.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3 font-bold text-emerald-900">Strauchschicht</td>
+                                        <td class="p-3">2,5 – 6 m</td>
+                                        <td class="p-3">Jungbäume & Sträucher</td>
+                                        <td class="p-3">Sehr schattig, kaum Luftbewegung, sehr hohe Luftfeuchtigkeit.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3 font-bold text-emerald-900">Krautschicht (Waldboden)</td>
+                                        <td class="p-3">0 – 2,5 m</td>
+                                        <td class="p-3">Spärliche Schattenpflanzen</td>
+                                        <td class="p-3">Weniger als 1 % Licht, konstant ca. 25 °C, extrem hohe Luftfeuchtigkeit, hoher CO₂-Gehalt durch Zersetzung.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- M2 & M3 Artenvielfalt & Epiphyten -->
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div class="bg-white p-4 rounded-2xl border-2 border-emerald-200 space-y-2">
+                            <h5 class="font-bold text-emerald-950">M2 & M3: Artenvielfalt & Spezialisten</h5>
+                            <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm">
+                                <li><strong>Hohe Primärpflanzenproduktion:</strong> Ganzjährig warmfeuchtes Klima ohne Trocken- oder Kältepause ermöglicht dauerhafte Fotosynthese.</li>
+                                <li><strong>Artenvielfalt:</strong> Verschiedene mikroklimatische Nischen in jedem Stockwerk + Spezialisierung im Überlebenskampf um Licht.</li>
+                                <li><strong>Brettwurzeln:</strong> Stützen hohe Bäume in flachgründigen Böden.</li>
+                                <li><strong>Schlingpflanzen (z. B. Rattanpalme):</strong> Ranken sich an Baumstämmen zum Licht empor.</li>
+                                <li><strong>Epiphyten (Aufsitzerpflanzen, z. B. Orchidee Phalaenopsis):</strong> Wachsen in den Baumkronen (Halbschatten, keine Staunässe) und nehmen Regenwasser sowie Luftfeuchte über frei hängende <strong>Luftwurzeln</strong> auf.</li>
+                            </ul>
+                        </div>
+
+                        <!-- M4 & M7 Ferralsol & Mykorrhiza -->
+                        <div class="bg-white p-4 rounded-2xl border-2 border-emerald-200 space-y-2">
+                            <h5 class="font-bold text-emerald-950">M4 & M7: Ferralsol & Kurzgeschlossener Nährstoffkreislauf</h5>
+                            <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm">
+                                <li><strong>Ferralsol (bis 20 m tief verwittert):</strong> Besteht aus Eisen- (Fe) und Aluminiumoxiden (Al) sowie Zweischichttonmineralen, die kaum Nährstoffe zwischenspeichern können.</li>
+                                <li><strong>Dünne Humusschicht (ca. 30 cm):</strong> Abgestorbenes Laub wird durch Kleinstlebewesen und Mikroorganismen rasch zersetzt.</li>
+                                <li><strong>Mykorrhiza (Wurzelpilze):</strong> Umhüllen das flache Wurzelwerk, nehmen die freigesetzten Mineralstoffe sofort auf und geben sie an die Baumwurzeln ab. Im Gegenzug erhalten die Pilze <strong>Zucker und Stärke</strong> vom Baum.</li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- M5 & M6 Mahagoni & Kautschuk -->
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-300">
+                            <h5 class="font-bold text-emerald-950 mb-1">M5: Mahagonibaum</h5>
+                            <p class="text-xs sm:text-sm">Wuchshöhe bis <strong>60 m</strong>, Stammdurchmesser 4 m. <strong>Vermehrung:</strong> Geflügelte Samen fliegen hunderte Meter weit. <strong>Holz:</strong> Hart, wetterfest, rötlicher Schimmer, keine Astlöcher (Krone erst ab 30 m Höhe).</p>
+                        </div>
+                        <div class="bg-emerald-50 p-4 rounded-2xl border border-emerald-300">
+                            <h5 class="font-bold text-emerald-950 mb-1">M6: Gummi- oder Kautschukbaum</h5>
+                            <p class="text-xs sm:text-sm">Wuchshöhe <strong>20–40 m</strong>, Stammdurchmesser 2 m, <strong>Luftwurzeln</strong> zum Abstützen am Boden. <strong>Besonderheit:</strong> Weißer <strong>Latexsaft</strong> verschließt Rindenwunden sofort zur Abwehr von Fraßschäden und Pilzinfektionen.</p>
+                        </div>
+                    </div>
+                </div>
+            `,
+            B: `
+                <div class="space-y-6">
+                    <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200">
+                        <h4 class="font-display font-extrabold text-lg text-amber-950">Gruppe B: Das Ökosystem der Savannen – Wechselfeuchte Tropen (BS. 36–37)</h4>
+                        <p class="text-xs text-amber-900 mt-1"><strong>Definition:</strong> Savanne (span. <em>sabana</em> = Grasebene) bezeichnet die Übergangsräume zwischen immergrünem tropischem Regenwald und den Trockengebieten der Wendekreise. Kennzeichen ist das Nebeneinander von Gräsern (flaches, weitverzweigtes Wurzelnetz) und Gehölzen (tiefreichende Wurzeln). Mit abnehmenden Niederschlägen zu den Wendekreisen hin folgen aufeinander: <strong>Feuchtsavanne → Trockensavanne → Dornstrauchsavanne</strong>.</p>
+                    </div>
+
+                    <!-- M2 Klimadiagramme -->
+                    <div class="bg-white rounded-2xl border-2 border-amber-200 overflow-hidden">
+                        <div class="bg-amber-700 text-white px-4 py-2.5 font-bold text-sm">M2: Klimadiagramme im Vergleich (Nord-Süd-Profil in Zentralafrika)</div>
+                        <div class="grid md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-slate-200">
+                            <div class="p-4 bg-emerald-50/40">
+                                <span class="text-xs font-extrabold uppercase text-emerald-800">Feuchtsavanne (4°23' N)</span>
+                                <h5 class="font-display font-extrabold text-base text-slate-900">Bangui (Zentralafrik. Rep.)</h5>
+                                <p class="text-xs text-slate-600 mb-2">Höhe: 381 m ü. M.</p>
+                                <ul class="text-xs space-y-1">
+                                    <li><strong>Jahresmitteltemperatur:</strong> 26,0 °C</li>
+                                    <li><strong>Jahresniederschlag:</strong> 1.520 mm</li>
+                                    <li><strong>Humide Monate:</strong> ca. 8–9 Monate (lange Regenzeit, kurze Trockenzeit im Winter)</li>
+                                </ul>
+                            </div>
+                            <div class="p-4 bg-amber-50/40">
+                                <span class="text-xs font-extrabold uppercase text-amber-800">Trockensavanne (10°17' N)</span>
+                                <h5 class="font-display font-extrabold text-base text-slate-900">Birao (Zentralafrik. Rep.)</h5>
+                                <p class="text-xs text-slate-600 mb-2">Höhe: 465 m ü. M.</p>
+                                <ul class="text-xs space-y-1">
+                                    <li><strong>Jahresmitteltemperatur:</strong> 26,5 °C</li>
+                                    <li><strong>Jahresniederschlag:</strong> 801 mm</li>
+                                    <li><strong>Humide Monate:</strong> ca. 5 Monate (Mai–Sept., ausgeprägte Trockenzeit)</li>
+                                </ul>
+                            </div>
+                            <div class="p-4 bg-orange-50/40">
+                                <span class="text-xs font-extrabold uppercase text-orange-800">Dornstrauchsavanne (13°51' N)</span>
+                                <h5 class="font-display font-extrabold text-base text-slate-900">Abéché (Tschad)</h5>
+                                <p class="text-xs text-slate-600 mb-2">Höhe: 549 m ü. M.</p>
+                                <ul class="text-xs space-y-1">
+                                    <li><strong>Jahresmitteltemperatur:</strong> 28,9 °C</li>
+                                    <li><strong>Jahresniederschlag:</strong> 372 mm</li>
+                                    <li><strong>Humide Monate:</strong> nur ca. 2–3 Monate (Juli–Sept., 9–10 aride Monate)</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- M6, M7, M9 Vergleichstabelle -->
+                    <div class="bg-white rounded-2xl border-2 border-amber-200 overflow-hidden">
+                        <div class="bg-amber-800 text-white px-4 py-2.5 font-bold text-sm">M4–M9: Vegetation, Böden und Tierwelt der drei Savannenarten</div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs sm:text-sm border-collapse">
+                                <thead class="bg-amber-50 text-amber-950 font-bold">
+                                    <tr>
+                                        <th class="p-3 border-b">Merkmal</th>
+                                        <th class="p-3 border-b">Feuchtsavanne (Foto M5)</th>
+                                        <th class="p-3 border-b">Trockensavanne (Foto M4)</th>
+                                        <th class="p-3 border-b">Dornstrauchsavanne (Foto M8)</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-200">
+                                    <tr>
+                                        <td class="p-3 font-bold">Vegetation (M6)</td>
+                                        <td class="p-3">Geschlossene Grasflur bis <strong>6 m</strong> (Elefantengras); dazwischen bis 30 m hohe Feuchtwald-Inseln (obere regengrüne, untere immergrüne Schicht).</td>
+                                        <td class="p-3">Bis <strong>2 m</strong> hohe Gräser; einzelne laubabwerfende Bäume: <strong>Schirmakazie</strong> (beschattet Wurzelbereich) & <strong>Affenbrotbaum / Baobab</strong> (Stammsukkulenz).</td>
+                                        <td class="p-3">Schüttere, kleinwüchsige Horstgräser; Dornsträucher mit Verdunstungsschutz (<strong>Wachsschicht, Dornen</strong>) & tiefen Wurzeln.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3 font-bold">Böden (M7)</td>
+                                        <td class="p-3">Ähnlich mineralstoffarm wie im Regenwald, aber durch geringere Auswaschung noch relativ fruchtbar.</td>
+                                        <td class="p-3">Mäßig tief verwittert, höherer Mineralstoffgehalt, neigen aber zur Austrocknung und <strong>Krustenbildung</strong>.</td>
+                                        <td class="p-3">Relativ hoher Mineralstoffgehalt; Wassermangel begrenzt Wachstum; Starkregen führt zu hoher <strong>Erosionsgefährdung</strong>.</td>
+                                    </tr>
+                                    <tr>
+                                        <td class="p-3 font-bold">Tierwelt (M9)</td>
+                                        <td class="p-3">Große Wildtierherden als Schutz: Elefanten (M5), Nashörner, Giraffen, Zebras sowie Löwen & Hyänen.</td>
+                                        <td class="p-3">Große Pflanzenfresser & Raubtiere sowie <strong>Gazellen</strong> (M4, kommen lange ohne Wasser aus), Termiten, Heuschrecken.</td>
+                                        <td class="p-3">Genügsame Antilopen (z. B. Oryx, M8) sowie überwiegend <strong>nachtaktive</strong> Insekten, Kleinreptilien und Spinnen.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="bg-amber-50 p-3.5 rounded-xl border border-amber-200 text-xs">
+                        <strong>Staaten in Afrika mit allen drei Savannentypen (Atlas):</strong> z. B. Tschad, Sudan, Nigeria, Kamerun, Mali, Burkina Faso, Kenia, Tansania.
+                    </div>
+                </div>
+            `,
+            C: `
+                <div class="space-y-6">
+                    <div class="bg-orange-50 p-4 rounded-2xl border border-orange-200">
+                        <h4 class="font-display font-extrabold text-lg text-orange-950">Gruppe C: Ökosystem der Subtropischen Wüsten (BS. 38–39)</h4>
+                        <p class="text-xs text-orange-900 mt-1"><strong>Definition:</strong> Wüsten sind extrem trockene (aride) Vegetationszonen der Erde (weniger als 250 mm Niederschlag/Jahr, Verdunstung übersteigt Niederschlag deutlich) mit fehlender oder äußerst spärlicher Vegetation.</p>
+                    </div>
+
+                    <!-- Entstehung der Wüstentypen -->
+                    <div class="grid md:grid-cols-3 gap-4">
+                        <div class="bg-white p-4 rounded-2xl border-2 border-orange-200">
+                            <span class="text-xs font-extrabold uppercase text-orange-700">Typ 1</span>
+                            <h5 class="font-bold text-slate-900 text-base mb-1">Wendekreiswüsten (z. B. Sahara)</h5>
+                            <p class="text-xs">Im Passatkreislauf steigen feuchte Luftmassen am Äquator auf (Zenitalregen) und sinken an den Wendekreisen (ca. 23,5° N/S) wieder ab. Dabei erwärmt sich die Luft, trocknet aus und löst Wolken auf.</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border-2 border-orange-200">
+                            <span class="text-xs font-extrabold uppercase text-orange-700">Typ 2</span>
+                            <h5 class="font-bold text-slate-900 text-base mb-1">Binnenwüsten (z. B. Gobi)</h5>
+                            <p class="text-xs">Entstehen weit im Landesinneren und im <strong>Regenschatten (Leelage)</strong> hoher Gebirge: Auf der Luvseite regnen sich Wolken als Steigungsregen ab; im Lee sinkt warme, trockene Luft ab.</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border-2 border-orange-200">
+                            <span class="text-xs font-extrabold uppercase text-orange-700">Typ 3</span>
+                            <h5 class="font-bold text-slate-900 text-base mb-1">Küstenwüsten (z. B. Atacama, Namib)</h5>
+                            <p class="text-xs">Kalte Meeresströmungen vor der Küste kühlen die feuchte Meeresluft stark ab. Es bildet sich zwar <strong>Küstennebel</strong>, aber die kalte Luft ist schwer, steigt nicht auf und bringt keinen Regen.</p>
+                        </div>
+                    </div>
+
+                    <!-- M1 - M3 Verwitterung & Formenschatz -->
+                    <div class="bg-white p-5 rounded-2xl border-2 border-orange-200 space-y-3">
+                        <h5 class="font-bold text-orange-950 text-base">M1–M3: Physikalische Verwitterung & Formenschatz der Wüste</h5>
+                        <p class="text-xs sm:text-sm">Wegen des Wassermangels findet kaum chemische, sondern fast ausschließlich <strong>physikalische Verwitterung</strong> statt:</p>
+                        <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
+                            <li><strong>Insolationsverwitterung → Fels- und Blockwüste (Hamada):</strong> Extreme Temperaturschwankungen zwischen Tag (Hitze) und Nacht (Abkühlung) erzeugen Druck- und Zugspannungen. Gestein zerbröselt durch schalenförmige <strong>Abgrusung</strong> (Granit zerfällt in Feldspat, Quarz, Glimmer) oder zerspringt knallend im <strong>Kernsprung</strong>.</li>
+                            <li><strong>Periodische Starkregen → Kieswüste (Serir):</strong> Seltene, heftige Regenfälle transportieren Gesteinsbrocken in sonst trockenen Flussbetten (<strong>Wadis</strong>) ab und runden sie zu Kies.</li>
+                            <li><strong>Wind (Deflation & Akkumulation) → Sandwüste (Erg) & Pilzfelsen:</strong> Wind weht feinen Sand aus (Deflation), schleift Felsen in Bodennähe wie ein Sandstrahlgebläse zu <strong>Pilzfelsen</strong> und lagert den Sand zu <strong>Dünenfeldern</strong> ab.</li>
+                        </ul>
+                    </div>
+
+                    <!-- M4 & M5 Flora, Fauna & Desertifikation -->
+                    <div class="grid sm:grid-cols-2 gap-4">
+                        <div class="bg-white p-4 rounded-2xl border-2 border-orange-200 space-y-1.5">
+                            <h5 class="font-bold text-orange-950">M4–M5: Anpassung der Wüstenflora</h5>
+                            <ul class="list-disc pl-5 text-xs space-y-1">
+                                <li><strong>Xerophyten (Trockenpflanzen):</strong> Kleine Blätter mit Wachsschicht oder Dornen + sehr tiefes Wurzelwerk bis zum Grundwasser.</li>
+                                <li><strong>Sukkulenten (z. B. Kakteen):</strong> Speichern Wasser im Stamm/Gewebe + flaches, weitverzweigtes Wurzelnetz für schnelle Regenaufnahme.</li>
+                                <li><strong>Kryptophyten:</strong> Überdauern Trockenheit als unterirdische Knollen oder Zwiebeln.</li>
+                                <li><strong>Therophyten:</strong> Einjährige Samen ruhen jahrelang; nach Regen blitzschneller Zyklus bis zur Blüte ("Die Wüste blüht" in der Atacama alle 5–7 Jahre).</li>
+                            </ul>
+                        </div>
+                        <div class="bg-white p-4 rounded-2xl border-2 border-orange-200 space-y-1.5">
+                            <h5 class="font-bold text-orange-950">Wüstenfauna & Desertifikation</h5>
+                            <ul class="list-disc pl-5 text-xs space-y-1">
+                                <li><strong>Wüstenfuchs (Fennek) & -hase:</strong> Riesige Ohren geben Körperwärme ab.</li>
+                                <li><strong>Kamel:</strong> Spezialisierte Nieren/Blutkörperchen, kaum Schwitzen, Rückgewinnung von Wasserdampf in der Nasenschleimhaut.</li>
+                                <li><strong>Skorpione, Schlangen, Echsen:</strong> Graben sich tagsüber in den Sand ein; viele Tiere sind nachtaktiv.</li>
+                                <li><strong>Desertifikation:</strong> Menschlich verursachte Wüstenausbreitung in Trockenrandgebieten (z. B. Sahelzone) durch Überweidung, Abholzung und Übernutzung der Böden.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            `
+        };
+
+
+        // 2. ALL 15 EXPEDITION STATIONS (ABBREVIATED FOR SIZE)
+        const STATIONS = [
+            {id:"A1",zone:"A",zoneName:"Zone A: Tropischer Regenwald",zoneIcon:"🌴",themeColor:"emerald",title:"Globale Verbreitung & Klima-Logik",task:"Erkläre, warum immergrüne tropische Regenwälder rund um den Äquator entstehen. Wähle für jeden Klimafaktor die geografisch richtige Erklärung aus.",type:"dropdownSentence",blocks:[{prefix:"1. Durch den ganzjährig fast senkrechten (zenitalen) Sonnenstand am Äquator herrscht ein",key:"klima",options:["Tageszeitenklima ohne Winter oder Trockenzeit","Jahreszeitenklima mit starkem Frost im Januar","polares Eisklima"],correct:"Tageszeitenklima ohne Winter oder Trockenzeit",suffix:"."},{prefix:"2. Im Bereich der Innertropischen Konvergenzzone (ITC) steigen warme, feuchte Luftmassen auf, kühlen ab und führen zu täglichen",key:"regen",options:["Zenital- und Starkregen (10–12 humide Monate)","Passat-Fallwinden ohne jede Wolkenbildung","Schneestürmen"],correct:"Zenital- und Starkregen (10–12 humide Monate)",suffix:"."},{prefix:"3. Deshalb dominieren im immergrünen Regenwald zu rund 70 % der Pflanzenarten",key:"veg",options:["hochwachsende Bäume (bis zu 200 Baumarten pro Hektar)","dornige Kakteen und Sukkulenten","kleinwüchsige Horstgräser"],correct:"hochwachsende Bäume (bis zu 200 Baumarten pro Hektar)",suffix:"."}],explanation:"Beleg in M1/M2 (Gruppe A): Am Äquator sorgt der zenitale Sonnenstand im Bereich der ITC für ein ganzjährig warmfeuchtes Tageszeitenklima (25–28 °C, 10–12 humide Monate) – ideale Bedingungen für den immergrünen tropischen Regenwald."},
+            {id:"A2",zone:"A",zoneName:"Zone A: Tropischer Regenwald",zoneIcon:"🌴",themeColor:"emerald",title:"Stockwerk-Detektiv",task:"Bringe die fünf Stockwerke des tropischen Regenwaldes in die richtige Reihenfolge von ganz oben (Baumkronen) bis ganz unten (Waldboden).",type:"orderAndSelect",items:[{id:"s1",label:"Einzelne Baumriesen (50–80 m Höhe)",pos:0},{id:"s2",label:"Obere Baumschicht mit geschlossenem Blätterdach (30–40 m)",pos:1},{id:"s3",label:"Untere Baumschicht (ca. 12–25 m, höchste Baumdichte)",pos:2},{id:"s4",label:"Strauchschicht (2,5–6 m)",pos:3},{id:"s5",label:"Krautschicht am Waldboden (0–2,5 m)",pos:4}],initialOrder:["s3","s1","s5","s2","s4"],extraPrompt:"Welcher Klimavergleich zwischen Baumriesen (oben) und Waldboden (unten) stimmt laut Schaubild M1?",extraOptions:[{id:"o1",text:"Oben: 35–40 °C & direkte Sonne | Unten: ca. 25 °C, unter 1 % Licht & sehr hohe Luftfeuchtigkeit",correct:true},{id:"o2",text:"Oben: 15 °C & völlige Dunkelheit | Unten: 45 °C & 100 % direkte Sonneneinstrahlung",correct:false},{id:"o3",text:"Oben und unten herrschen exakt dieselbe Helligkeit und Windstärke",correct:false}],explanation:"Beleg in M1 (Gruppe A): Das geschlossene Blätterdach in 30–40 m Höhe schirmt über 99 % des Sonnenlichts ab. Oben herrschen 35–40 °C und hohe Verdunstung, am Boden dagegen konstant ca. 25 °C bei extrem hoher Luftfeuchtigkeit."},
+            {id:"A3",zone:"A",zoneName:"Zone A: Tropischer Regenwald",zoneIcon:"🌴",themeColor:"emerald",title:"Ferralsol & Kurzgeschlossener Nährstoffkreislauf",task:"Untersuche das Bodenprofil M4/M7: Warum ist der tropische Ferralsol trotz üppigem Wald nährstoffarm?",type:"multiAndPair",multiPrompt:"Welche Aussagen zum Boden und Nährstoffkreislauf im Regenwald sind richtig?",multiOptions:[{id:"m1",text:"Der Ferralsol besteht aus Eisen- und Aluminiumoxiden sowie Zweischichttonmineralen, die kaum Nährstoffe speichern können.",correct:true},{id:"m2",text:"Abgestorbenes Laub wird bei Wärme und Feuchtigkeit rasch von Mikroorganismen zu einer dünnen Humusschicht zersetzt.",correct:true},{id:"m3",text:"Wurzelpilze (Mykorrhiza) nehmen die Mineralstoffe sofort auf und leiten sie an die Baumwurzeln weiter – im Gegenzug erhalten sie Zucker und Stärke.",correct:true},{id:"m4",text:"Der Regenwaldboden besitzt eine 10 Meter dicke, extrem fruchtbare Schwarzerdeschicht.",correct:false}],explanation:"Beleg in M4/M7 (Gruppe A): Durch intensive chemische Verwitterung entsteht der mineralstoffarme Ferralsol. Die Mykorrhiza-Wurzelpilze schließen den Kreislauf direkt an der Oberfläche."},
+            {id:"A4",zone:"A",zoneName:"Zone A: Tropischer Regenwald",zoneIcon:"🌴",themeColor:"emerald",title:"Artenvielfalt & Überlebenskünstler",task:"Ordne jeder Pflanzenstrategie ihre passende Anpassung zu.",type:"pairMatch",pairs:[{left:"Epiphyten (z. B. Orchidee Phalaenopsis)",right:"Wachsen in Baumkronen und nehmen Regenwasser sowie Luftfeuchte über frei hängende Luftwurzeln auf",id:"p1"},{left:"Schlingpflanzen (z. B. Rattanpalme)",right:"Ranken sich an Baumstämmen empor, um dem Lichtmangel am Waldboden zu entkommen",id:"p2"},{left:"Brettwurzeln der Urwaldriesen",right:"Verleihen hohen Bäumen sicheren Halt in tiefgründig verwitterten, aber flachgründig durchwurzelten Böden",id:"p3"},{left:"Stockwerkbau mit eigenem Mikroklima",right:"Schafft zahllose spezialisierte Lebensräume (ökologische Nischen) auf engstem Raum",id:"p4"}],explanation:"Beleg in M2 & M3 (Gruppe A): Der Wettbewerb um das knappe Licht und die Feuchtigkeit führt zu hoher Spezialisierung – von Luftwurzeln der Orchideen bis zu den stützenden Brettwurzeln der Baumriesen."},
+            {id:"A5",zone:"A",zoneName:"Zone A: Tropischer Regenwald",zoneIcon:"🌴",themeColor:"emerald",title:"Steckbrief-Duell: Mahagoni vs. Kautschuk",task:"Vergleiche die Steckbriefe M5 und M6: Welches Merkmal gehört zum Mahagonibaum?",type:"classifyTwo",catA:"Mahagonibaum (M5)",catB:"Kautschukbaum (M6)",statements:[{id:"st1",text:"Wird bis zu 60 m hoch und trägt seine Krone erst ab 30 m Höhe (dadurch astfreies, rötliches Möbelholz)",target:"A"},{id:"st2",text:"Sondert bei Verletzung weißen Latexsaft als Wundverschluss gegen Fraßschäden und Infektionen ab",target:"B"},{id:"st3",text:"Flügel tragen die Samen mehrere hundert Meter vom Mutterbaum weg",target:"A"},{id:"st4",text:"Wird 20–40 m hoch und bildet Luftwurzeln zum Abstützen am Boden",target:"B"}],explanation:"Beleg in M5 & M6 (Gruppe A): Der Mahagonibaum (bis 60 m) nutzt geflügelte Samen und bildet ein wertvolles, astfreies Stammholz. Der Kautschukbaum (20–40 m) schützt sich mit klebrigem Latexsaft vor Schädlingen und Pilzinfektionen."},
+            {id:"B1",zone:"B",zoneName:"Zone B: Savannen",zoneIcon:"🦁",themeColor:"amber",title:"Begriff & Ökofaktor-Regel der Savannen",task:"Erschließe die Grundlagen des Ökosystems Savanne.",type:"dropdownSentence",blocks:[{prefix:"1. Das Wort Savanne stammt aus dem Spanischen ('sabana') und bedeutet übersetzt",key:"word",options:["Grasebene","Eiswüste","Nebelwald"],correct:"Grasebene",suffix:"."},{prefix:"2. Savannen bilden die Übergangsräume zwischen dem tropischen Regenwald und den",key:"space",options:["Wüsten der Wendekreise","Nadelwäldern der Polarzone","Hochgebirgsgletschern"],correct:"Wüsten der Wendekreise",suffix:"."},{prefix:"3. Gräser und Bäume konkurrieren kaum um Wasser, weil Gräser ein oberflächennahes Wurzelnetz besitzen, während Bäume",key:"roots",options:["tiefreichende Wurzeln bis in tiefere Bodenschichten ausbilden","überhaupt keine Wurzeln haben","nur im Winter wachsen"],correct:"tiefreichende Wurzeln bis in tiefere Bodenschichten ausbilden",suffix:"."}],explanation:"Beleg in M3 (Gruppe B): Die jährliche Niederschlagsmenge und das Verhältnis von humiden zu ariden Monaten bestimmen Wuchshöhe und Biomasse."},
+            {id:"B2",zone:"B",zoneName:"Zone B: Savannen",zoneIcon:"🦁",themeColor:"amber",title:"Klimadiagramm-Labor: Bangui, Birao, Abéché",task:"Analysiere die drei Klimadiagramme und ordne sie ihren Savannentypen zu.",type:"pairMatch",pairs:[{left:"Bangui (26,0 °C | 1.520 mm Niederschlag | ca. 8–9 humide Monate)",right:"Feuchtsavanne (Übergang zum tropischen Regenwald)",id:"c1"},{left:"Birao (26,5 °C | 801 mm Niederschlag | ca. 5 humide Monate)",right:"Trockensavanne (deutliche Regen- und Trockenzeit)",id:"c2"},{left:"Abéché (28,9 °C | 372 mm Niederschlag | nur ca. 2–3 humide Monate)",right:"Dornstrauchsavanne (lange Dürrezeit im Sahel)",id:"c3"}],explanation:"Beleg in M2 (Gruppe B): Von Bangui über Birao bis Abéché nehmen die Niederschläge von 1.520 mm auf 372 mm ab."},
+            {id:"B3",zone:"B",zoneName:"Zone B: Savannen",zoneIcon:"🦁",themeColor:"amber",title:"Foto-Expedition: Untertitel für M4, M5 & M8",task:"Ordne jeder Szene den richtigen Savannentyp zu.",type:"pairMatch",pairs:[{left:"Bild M5: Elefantenherde in bis zu 6 m hohem Elefantengras mit Feuchtwald-Inseln",right:"Feuchtsavanne",id:"f1"},{left:"Bild M4: Gazellenherde vor bis zu 2 m hohem Gras und breiten Schirmakazien",right:"Trockensavanne",id:"f2"},{left:"Bild M8: Oryx-Antilopen zwischen kargen Horstgräsern und Dornsträuchern",right:"Dornstrauchsavanne",id:"f3"}],explanation:"Beleg in M4, M5, M8 (Gruppe B): Die Grashöhe sinkt progressiv mit der Trockenheit."},
+            {id:"B4",zone:"B",zoneName:"Zone B: Savannen",zoneIcon:"🦁",themeColor:"amber",title:"Afrika-Zonen-Abfolge & Staaten-Check",task:"Ordne die Vegetationszonen Afrikas vom Äquator in Richtung Wendekreis.",type:"orderAndSelect",items:[{id:"z1",label:"Immergrüner tropischer Regenwald (am Äquator)",pos:0},{id:"z2",label:"Feuchtsavanne",pos:1},{id:"z3",label:"Trockensavanne",pos:2},{id:"z4",label:"Dornstrauchsavanne",pos:3},{id:"z5",label:"Halbwüste und Wüste (an den Wendekreisen)",pos:4}],initialOrder:["z4","z2","z5","z1","z3"],extraPrompt:"In welcher Staatengruppe Afrikas kommen alle drei Savannentypen vor?",extraOptions:[{id:"stA",text:"Tschad, Sudan, Nigeria und Kenia",correct:true},{id:"stB",text:"Ägypten, Libyen, Algerien und Tunesien",correct:false},{id:"stC",text:"Island, Norwegen, Schweden und Finnland",correct:false}],explanation:"Beleg in Karte M2 (Gruppe B): Staaten wie Tschad, Sudan und Nigeria erstrecken sich über mehrere Klimabreiten."},
+            {id:"B5",zone:"B",zoneName:"Zone B: Savannen",zoneIcon:"🦁",themeColor:"amber",title:"Die große Savannen-Matrix",task:"Ordne die typischen Anpassungen der richtigen Savannenart zu.",type:"pairMatch",pairs:[{left:"Affenbrotbaum (Baobab) mit tonnenförmigem Wasserspeicherstamm & Schirmakazie",right:"Trockensavanne (Böden neigen zu Austrocknung & Krustenbildung)",id:"sv1"},{left:"Wachsschicht auf kleinen Blättern, Dornen & überwiegend nachtaktive Insekten/Reptilien",right:"Dornstrauchsavanne (hohe Erosionsgefahr bei Starkregen)",id:"sv2"},{left:"Zweischichtige Feuchtwald-Inseln + große Herden aus Elefanten, Nashörnern und Zebras",right:"Feuchtsavanne (Böden noch relativ fruchtbar)",id:"sv3"}],explanation:"Beleg in M6, M7, M9 (Gruppe B): Stammsukkulenz und Schirmkronen sind typisch für die Trockensavanne."},
+            {id:"C1",zone:"C",zoneName:"Zone C: Subtropische Wüsten",zoneIcon:"🏜️",themeColor:"orange",title:"Wüstentypen-Generator",task:"Analysiere die Entstehungsmodelle der drei Wüstentypen.",type:"pairMatch",pairs:[{left:"Absinkende, sich erwärmende und austrocknende Luftmassen im Passatkreislauf (ca. 23,5° N/S)",right:"Wendekreiswüste (z. B. Sahara)",id:"w1"},{left:"Regenschatten (Leelage) hinter Hochgebirgen nach Steigungsregen im Luv & große Meeresferne",right:"Binnenwüste (z. B. Gobi / Taklamakan)",id:"w2"},{left:"Kalte Meeresströmung kühlt feuchte Meeresluft ab → Küstennebel, aber kein Aufsteigen und kein Regen",right:"Küstenwüste (z. B. Atacama oder Namib)",id:"w3"}],explanation:"Beleg in Arbeitsblatt Gruppe C: Je nach geografischer Lage verhindern verschiedene Mechanismen die Entstehung von Niederschlägen."},
+            {id:"C2",zone:"C",zoneName:"Zone C: Subtropische Wüsten",zoneIcon:"🏜️",themeColor:"orange",title:"Physikalische Verwitterung: Insolation & Kernsprung",task:"Warum dominiert in Wüsten die physikalische Verwitterung?",type:"dropdownSentence",blocks:[{prefix:"1. Chemische Verwitterung findet in Wüsten kaum statt, weil der entscheidende Faktor",key:"water",options:["Wasser (Niederschlag) fehlt","Sonnenlicht fehlt","Wind fehlt"],correct:"Wasser (Niederschlag) fehlt",suffix:"."},{prefix:"2. Durch extreme Temperaturunterschiede zwischen Tag und Nacht kommt es zur Insolationsverwitterung: Äußere Gesteinsschichten lösen sich zwiebelartig ab, was man",key:"grus",options:["Abgrusung nennt (Granit zerfällt in Feldspat, Quarz und Glimmer)","Humusbildung nennt","Vergletscherung nennt"],correct:"Abgrusung nennt (Granit zerfällt in Feldspat, Quarz und Glimmer)",suffix:"."},{prefix:"3. Zerspringt ein Gesteinsblock in der Mittagshitze plötzlich mit einem lauten Knall, spricht man vom",key:"kern",options:["Kernsprung","Monsunregen","Zenitalstand"],correct:"Kernsprung",suffix:"."}],explanation:"Beleg in M2 (Gruppe C): Rhythmische Volumenänderungen durch starke Erhitzung am Tag und Abkühlung in der Nacht sprengen das Gestein."},
+            {id:"C3",zone:"C",zoneName:"Zone C: Subtropische Wüsten",zoneIcon:"🏜️",themeColor:"orange",title:"Formenschatz der Wüste: Hamada, Serir, Erg",task:"Verbinde die jeweilige Klimakraft mit der daraus entstehenden Wüstenoberfläche!",type:"pairMatch",pairs:[{left:"Temperaturschwankungen Tag/Nacht → Insolationsverwitterung → scharfkantige Trümmer",right:"Fels- und Blockwüste (Hamada)",id:"fm1"},{left:"Periodische Starkregen → Abtragung & Transport in Wadis → Rundung der Steine",right:"Kieswüste (Serir)",id:"fm2"},{left:"Wind → Auswehung (Deflation), Sandschliff (Pilzfelsen) & Ablagerung (Akkumulation)",right:"Sandwüste (Erg) mit Dünenfeldern",id:"fm3"}],explanation:"Beleg in M1–M3 (Gruppe C): Während scharfkantige Blöcke in der Hamada liegen bleiben, runden Starkregen in Wadis den Kies."},
+            {id:"C4",zone:"C",zoneName:"Zone C: Subtropische Wüsten",zoneIcon:"🏜️",themeColor:"orange",title:"Überlebenskünstler der Wüstenflora",task:"Ordne den vier Pflanzengruppen ihre Überlebensstrategie zu!",type:"pairMatch",pairs:[{left:"Xerophyten (Trockenpflanzen)",right:"Kleine Blätter mit Wachsschicht oder Dornen + sehr tiefes Wurzelwerk bis zu tiefen Wasservorräten",id:"fl1"},{left:"Sukkulenten (z. B. Kakteen)",right:"Wasserspeichergewebe im Stamm/Blatt + flaches, weitverzweigtes Wurzelnetz zur schnellen Regenaufnahme",id:"fl2"},{left:"Kryptophyten",right:"Überdauern Dürrezeiten verborgen als unterirdische Knollen oder Zwiebeln",id:"fl3"},{left:"Therophyten ('Die Wüste blüht', z. B. Atacama)",right:"Einjährige Samen ruhen jahrelang; nach seltenen Regenfällen (alle 5–7 Jahre) Keimung und Blüte in wenigen Tagen",id:"fl4"}],explanation:"Beleg in M4 & M5 (Gruppe C): In der chilenischen Atacama-Wüste sorgen ruhende Samen der Therophyten alle 5 bis 7 Jahre nach seltenem Regen für ein spektakuläres Blütenmeer."},
+            {id:"C5",zone:"C",zoneName:"Zone C: Subtropische Wüsten",zoneIcon:"🏜️",themeColor:"orange",title:"Wüstenfauna & Desertifikation (Abschluss)",task:"Kombiniere die Anpassungen der Wüstentiere mit dem aktuellen Umweltproblem!",type:"multiAndPair",multiPrompt:"Welche Aussagen zu Wüstentieren und Desertifikation sind fachlich korrekt?",multiOptions:[{id:"fa1",text:"Wüstenfüchse (Fenneks) und Wüstenhasen regulieren ihre Körpertemperatur über ihre riesigen Ohren.",correct:true},{id:"fa2",text:"Kamele sparen Wasser durch spezialisierte Nieren, vermindertes Schwitzen und Wasserdampf-Rückgewinnung in der Nasenschleimhaut.",correct:true},{id:"fa3",text:"Desertifikation bezeichnet die vom Menschen verursachte Ausbreitung der Wüste (z. B. durch Überweidung, Abholzung und Übernutzung der Böden).",correct:true},{id:"fa4",text:"Schlangen und Skorpione liegen in der Mittagshitze ungeschützt auf offenen Felsen, um sich aufzuwärmen.",correct:false}],explanation:"Beleg in M4 (Gruppe C): Tiere schützen sich durch Körperbau (Ohren, Nasenschleimhaut) und Verhalten (Eingraben, Nachtaktivität)."}
+        ];
+
+
+        // 3. GAME STATE
+        let gameState = {playerName:"Forscher/in",mode:"ALL",activeStations:[],currentIndex:0,score:0,seconds:0,timerId:null,results:{},workState:{},retryMode:false,retryIndices:[]};
+
+        function startExpedition(mode){const rawName=document.getElementById("player-name").value.trim();gameState.playerName=rawName||"Forscher/in";gameState.mode=mode;gameState.retryMode=false;gameState.score=0;gameState.seconds=0;gameState.results={};gameState.workState={};if(mode==="ALL"){gameState.activeStations=[...STATIONS];document.getElementById("header-mode-pill").textContent="Komplette Expedition (15)";}else{gameState.activeStations=STATIONS.filter(s=>s.zone===mode);const labels={A:"Gruppe A: Tropen",B:"Gruppe B: Savannen",C:"Gruppe C: Wüsten"};document.getElementById("header-mode-pill").textContent=labels[mode];}
+        gameState.activeStations.forEach(st=>initStationWorkState(st));document.getElementById("header-player-name").textContent=`Forscher/in: ${gameState.playerName}`;document.getElementById("start-screen").classList.add("hidden");document.getElementById("result-screen").classList.add("hidden");document.getElementById("game-header").classList.remove("hidden");document.getElementById("station-stage").classList.remove("hidden");gameState.currentIndex=0;updateScoreUI();startTimer();renderStation(0);}
+
+        function initStationWorkState(st){if(st.type==="dropdownSentence"){const obj={};st.blocks.forEach(b=>obj[b.key]="");gameState.workState[st.id]=obj;}else if(st.type==="orderAndSelect"){gameState.workState[st.id]={order:[...st.initialOrder],extra:""};}else if(st.type==="multiAndPair"){gameState.workState[st.id]={selected:[]};}else if(st.type==="pairMatch"){const rights=st.pairs.map(p=>({id:p.id,text:p.right}));for(let i=rights.length-1;i>0;i--){const j=(i*7+3)%(i+1);[rights[i],rights[j]]=[rights[j],rights[i]];}gameState.workState[st.id]={activeLeft:st.pairs[0].id,matches:{},shuffledRights:rights};}else if(st.type==="classifyTwo"){const obj={};st.statements.forEach(s=>obj[s.id]="");gameState.workState[st.id]=obj;}}
+
+        function startTimer(){clearInterval(gameState.timerId);gameState.timerId=setInterval(()=>{gameState.seconds++;document.getElementById("timer-display").textContent=formatTime(gameState.seconds);},1000);}
+
+        function formatTime(s){const mins=String(Math.floor(s/60)).padStart(2,'0');const secs=String(s%60).padStart(2,'0');return`${mins}:${secs}`;}
+
+        function updateScoreUI(){document.getElementById("score-display").textContent=`${gameState.score} Pkt.`;}
+
+        function renderProgressStrip(){const strip=document.getElementById("progress-strip");strip.innerHTML=gameState.activeStations.map((st,idx)=>{const res=gameState.results[st.id];const isCurrent=idx===gameState.currentIndex;let pillClass="bg-white/10 text-slate-300 border-white/15";if(res&&res.correct){pillClass="bg-emerald-500 text-expedition-950 border-emerald-300 font-extrabold";}else if(res&&!res.correct){pillClass="bg-amber-500/80 text-expedition-950 border-amber-300 font-bold";}
+        if(isCurrent){pillClass+=" ring-2 ring-white scale-105";}
+        return`<button onclick="jumpStation(${idx})" class="px-2.5 py-1 rounded-lg border text-xs flex items-center gap-1 transition ${pillClass}"><span>${st.zoneIcon}</span><span>${st.id}</span></button>`;}).join("");}
+
+        function jumpStation(idx){if(gameState.retryMode)return;gameState.currentIndex=idx;renderStation(idx);}
+
+        function stepStation(delta){const next=gameState.currentIndex+delta;if(next>=0&&next<gameState.activeStations.length){gameState.currentIndex=next;renderStation(next);}}
+
+        function advanceStation(){if(gameState.retryMode){const pos=gameState.retryIndices.indexOf(gameState.currentIndex);if(pos+1<gameState.retryIndices.length){gameState.currentIndex=gameState.retryIndices[pos+1];renderStation(gameState.currentIndex);}else{gameState.retryMode=false;showEvaluation();}
+        return;}
+        if(gameState.currentIndex+1<gameState.activeStations.length){gameState.currentIndex++;renderStation(gameState.currentIndex);}else{showEvaluation();}}
+
+
+        function renderStation(idx){const st=gameState.activeStations[idx];renderProgressStrip();const themeStyles={emerald:{border:"border-emerald-800",banner:"bg-emerald-900"},amber:{border:"border-amber-800",banner:"bg-amber-900"},orange:{border:"border-orange-800",banner:"bg-orange-900"}};const t=themeStyles[st.themeColor];const frame=document.getElementById("station-card-frame");frame.className=`bg-white rounded-3xl overflow-hidden card-elevated border-4 ${t.border} transition-colors duration-300`;document.getElementById("station-banner").className=`${t.banner} text-white px-6 py-5 flex flex-wrap items-center justify-between gap-4`;document.getElementById("station-zone-icon").textContent=st.zoneIcon;document.getElementById("station-zone-label").textContent=st.zoneName;document.getElementById("station-step-label").textContent=`Station ${idx+1} von ${gameState.activeStations.length}`;document.getElementById("station-title").textContent=st.title;document.getElementById("station-task").textContent=st.task;document.getElementById("station-ref-btn").textContent=`Archiv: ${st.zoneName.split(":")[1].trim()}`;document.getElementById("btn-prev").disabled=idx===0||gameState.retryMode;const existing=gameState.results[st.id];const fb=document.getElementById("feedback-area");const checkBtn=document.getElementById("btn-check");const nextBtn=document.getElementById("btn-next");if(existing&&existing.correct){renderFeedback(true,st.explanation,existing.points);checkBtn.classList.add("hidden");nextBtn.classList.remove("hidden");nextBtn.innerHTML=idx===gameState.activeStations.length-1?"<span>Zur Gesamtauswertung 🏆</span>":"<span>Nächste Station →</span>";}else{fb.classList.add("hidden");checkBtn.classList.remove("hidden");nextBtn.classList.add("hidden");}
+        const ws=document.getElementById("workspace");ws.innerHTML="";if(st.type==="dropdownSentence")renderDropdownStation(st,ws);else if(st.type==="orderAndSelect")renderOrderSelectStation(st,ws);else if(st.type==="multiAndPair")renderMultiStation(st,ws);else if(st.type==="pairMatch")renderPairMatchStation(st,ws);else if(st.type==="classifyTwo")renderClassifyTwoStation(st,ws);}
+
+        function renderDropdownStation(st,container){const w=gameState.workState[st.id];container.innerHTML=`<div class="space-y-4">${st.blocks.map(b=>`<div class="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 text-sm sm:text-base leading-relaxed"><span>${b.prefix}</span><select onchange="gameState.workState['${st.id}']['${b.key}']=this.value" class="mx-1 my-1 px-3 py-1.5 rounded-xl border-2 border-slate-400 bg-white font-bold text-slate-900 focus:border-amber-500 focus:outline-none max-w-full"><option value="">-- Auswahl treffen --</option>${b.options.map(opt=>`<option value="${opt}" ${w[b.key]===opt?'selected':''}>${opt}</option>`).join("")}</select><span>${b.suffix}</span></div>`).join("")}</div>`;}
+
+        function renderOrderSelectStation(st,container){const w=gameState.workState[st.id];const map=Object.fromEntries(st.items.map(i=>[i.id,i]));container.innerHTML=`<div class="space-y-6"><div><p class="text-xs font-extrabold uppercase tracking-wider text-slate-600 mb-2.5">Verschiebe die Ebenen mit den Pfeilen (▲ / ▼) in die richtige Reihenfolge:</p><div class="space-y-2">${w.order.map((itemId,idx)=>`<div class="flex items-center justify-between gap-3 bg-slate-50 border-2 border-slate-200 p-3 rounded-2xl"><div class="flex items-center gap-3"><span class="w-3 h-3 rounded-full bg-slate-700 shrink-0"></span><span class="font-semibold text-slate-900 text-sm sm:text-base">${map[itemId].label}</span></div><div class="flex items-center gap-1.5 shrink-0"><button onclick="shiftOrderItem('${st.id}',${idx},-1)" ${idx===0?'disabled':''} class="w-9 h-9 rounded-xl bg-white border border-slate-300 hover:bg-amber-400 font-bold disabled:opacity-30 transition">▲</button><button onclick="shiftOrderItem('${st.id}',${idx},1)" ${idx===w.order.length-1?'disabled':''} class="w-9 h-9 rounded-xl bg-white border border-slate-300 hover:bg-amber-400 font-bold disabled:opacity-30 transition">▼</button></div></div>`).join("")}</div></div><div class="pt-4 border-t border-slate-200"><p class="font-bold text-slate-900 text-sm sm:text-base mb-2.5">${st.extraPrompt}</p><div class="space-y-2">${st.extraOptions.map(opt=>`<button onclick="selectExtraOpt('${st.id}','${opt.id}')" class="w-full p-3.5 rounded-2xl border-2 text-left text-xs sm:text-sm font-medium transition flex items-center gap-3 ${w.extra===opt.id?'bg-expedition-950 text-white border-expedition-950 shadow':'bg-slate-50 text-slate-900 border-slate-200 hover:border-slate-400'}"><span class="w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${w.extra===opt.id?'border-amber-400 bg-amber-400 text-expedition-950 font-bold':''}">${w.extra===opt.id?'✓':''}</span><span>${opt.text}</span></button>`).join("")}</div></div></div>`;}
+
+        function shiftOrderItem(stId,idx,dir){const arr=gameState.workState[stId].order;const target=idx+dir;if(target<0||target>=arr.length)return;[arr[idx],arr[target]]=[arr[target],arr[idx]];const st=gameState.activeStations.find(s=>s.id===stId);renderOrderSelectStation(st,document.getElementById("workspace"));}
+
+        function selectExtraOpt(stId,optId){gameState.workState[stId].extra=optId;const st=gameState.activeStations.find(s=>s.id===stId);renderOrderSelectStation(st,document.getElementById("workspace"));}
+
+        function renderMultiStation(st,container){const w=gameState.workState[st.id];container.innerHTML=`<div class="space-y-3"><p class="font-bold text-slate-900 text-sm sm:text-base">${st.multiPrompt}</p><div class="space-y-2.5">${st.multiOptions.map(opt=>{const active=w.selected.includes(opt.id);return`<button onclick="toggleMultiChoice('${st.id}','${opt.id}')" class="w-full p-4 rounded-2xl border-2 text-left text-xs sm:text-sm font-medium transition flex items-center gap-3 ${active?'bg-expedition-950 text-white border-expedition-950 shadow':'bg-slate-50 text-slate-900 border-slate-200 hover:border-slate-400'}"><span class="w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 ${active?'border-amber-400 bg-amber-400 text-expedition-950 font-bold':''}">${active?'✓':''}</span><span>${opt.text}</span></button>`;}).join("")}</div></div>`;}
+
+        function toggleMultiChoice(stId,optId){const list=gameState.workState[stId].selected;const i=list.indexOf(optId);if(i===-1)list.push(optId);else list.splice(i,1);const st=gameState.activeStations.find(s=>s.id===stId);renderMultiStation(st,document.getElementById("workspace"));}
+
+        function renderPairMatchStation(st,container){const w=gameState.workState[st.id];const rightMap=Object.fromEntries(st.pairs.map(p=>[p.id,p.right]));container.innerHTML=`<div class="space-y-4"><p class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Klicke zuerst links einen Begriff an und wähle dann rechts die passende Erklärung aus:</p><div class="grid md:grid-cols-2 gap-4"><div class="space-y-2.5">${st.pairs.map(p=>{const isSelected=w.activeLeft===p.id;const matchedRightId=w.matches[p.id];return`<button onclick="selectLeftItem('${st.id}','${p.id}')" class="w-full p-3.5 rounded-2xl border-2 text-left transition ${isSelected?'bg-expedition-950 text-white border-amber-500 shadow-md':'bg-slate-50 text-slate-900 border-slate-200 hover:border-slate-400'}"><p class="font-bold text-xs sm:text-sm">${p.left}</p>${matchedRightId?`<div class="mt-2 pt-2 border-t border-current/20 text-[11px] sm:text-xs ${isSelected?'text-amber-300':'text-emerald-800 font-semibold'}">🔗 Zugeordnet: ${rightMap[matchedRightId]}</div>`:`<p class="mt-1.5 text-[11px] opacity-60">Noch nicht zugeordnet</p>`}</button>`;}).join("")}</div><div class="space-y-2.5 bg-slate-100/80 p-3.5 rounded-2xl border border-slate-200"><p class="text-[11px] font-black uppercase tracking-wider text-slate-500 mb-1">Passende Zuordnung auswählen:</p>${w.shuffledRights.map(r=>{const usedByLeft=Object.keys(w.matches).find(k=>w.matches[k]===r.id);const isCurrentMatch=w.matches[w.activeLeft]===r.id;return`<button onclick="assignRightItem('${st.id}','${r.id}')" class="w-full p-3.5 rounded-xl border-2 text-left text-xs sm:text-sm font-medium transition ${isCurrentMatch?'bg-amber-400 text-expedition-950 border-expedition-950 font-bold shadow':usedByLeft?'bg-emerald-50 text-emerald-950 border-emerald-400':'bg-white text-slate-900 border-slate-200 hover:border-amber-500'}">${r.text}</button>`;}).join("")}</div></div></div>`;}
+
+        function selectLeftItem(stId,leftId){gameState.workState[stId].activeLeft=leftId;const st=gameState.activeStations.find(s=>s.id===stId);renderPairMatchStation(st,document.getElementById("workspace"));}
+
+        function assignRightItem(stId,rightId){const w=gameState.workState[stId];if(!w.activeLeft)return;Object.keys(w.matches).forEach(k=>{if(w.matches[k]===rightId)delete w.matches[k];});w.matches[w.activeLeft]=rightId;const st=gameState.activeStations.find(s=>s.id===stId);const nextUnassigned=st.pairs.find(p=>!w.matches[p.id]);if(nextUnassigned)w.activeLeft=nextUnassigned.id;renderPairMatchStation(st,document.getElementById("workspace"));}
+
+        function renderClassifyTwoStation(st,container){const w=gameState.workState[st.id];container.innerHTML=`<div class="space-y-3"><p class="text-xs font-extrabold uppercase tracking-wider text-slate-600">Ordne jede Eigenschaft dem richtigen Element zu:</p>${st.statements.map(item=>`<div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"><p class="text-xs sm:text-sm font-semibold text-slate-900">${item.text}</p><div class="flex gap-2 shrink-0"><button onclick="setClassifyChoice('${st.id}','${item.id}','A')" class="px-3.5 py-2 rounded-xl border-2 text-xs font-extrabold transition ${w[item.id]==='A'?'bg-emerald-800 text-white border-emerald-950 shadow':'bg-white text-slate-800 border-slate-300 hover:border-emerald-600'}">${st.catA}</button><button onclick="setClassifyChoice('${st.id}','${item.id}','B')" class="px-3.5 py-2 rounded-xl border-2 text-xs font-extrabold transition ${w[item.id]==='B'?'bg-amber-500 text-expedition-950 border-expedition-950 shadow':'bg-white text-slate-800 border-slate-300 hover:border-amber-500'}">${st.catB}</button></div></div>`).join("")}</div>`;}
+
+        function setClassifyChoice(stId,itemId,val){gameState.workState[stId][itemId]=val;const st=gameState.activeStations.find(s=>s.id===stId);renderClassifyTwoStation(st,document.getElementById("workspace"));}
+
+
+        function evaluateStation(){const st=gameState.activeStations[gameState.currentIndex];const w=gameState.workState[st.id];let isCorrect=false;let hint="Noch nicht ganz richtig. Schau im Expeditions-Archiv nach!";if(st.type==="dropdownSentence"){const allFilled=st.blocks.every(b=>w[b.key]!=="");if(!allFilled){hint="Bitte wähle für alle Satzlücken eine passende Antwort aus!";}else{isCorrect=st.blocks.every(b=>w[b.key]===b.correct);if(!isCorrect)hint="Mindestens ein ausgewählter Begriff passt noch nicht.";}}else if(st.type==="orderAndSelect"){const expectedOrder=[...st.items].sort((a,b)=>a.pos-b.pos).map(i=>i.id);const orderOk=JSON.stringify(w.order)===JSON.stringify(expectedOrder);const chosenExtra=st.extraOptions.find(o=>o.id===w.extra);if(!chosenExtra){hint="Bitte wähle auch unten die passende Aussage aus!";}else{isCorrect=orderOk&&chosenExtra.correct;if(!orderOk)hint="Die Reihenfolge stimmt noch nicht ganz.";else if(!chosenExtra.correct)hint="Die Reihenfolge stimmt, aber die ausgewählte Aussage darunter ist noch nicht richtig.";}}else if(st.type==="multiAndPair"){const expectedIds=st.multiOptions.filter(o=>o.correct).map(o=>o.id).sort();const chosenIds=[...w.selected].sort();if(chosenIds.length===0){hint="Bitte wähle mindestens eine Aussage aus!";}else{isCorrect=JSON.stringify(expectedIds)===JSON.stringify(chosenIds);if(!isCorrect)hint="Es treffen genau drei Aussagen zu (eine Aussage ist falsch).";}}else if(st.type==="pairMatch"){const allMatched=st.pairs.every(p=>w.matches[p.id]);if(!allMatched){hint="Bitte ordne jedem Punkt auf der linken Seite eine Erklärung rechts zu!";}else{isCorrect=st.pairs.every(p=>w.matches[p.id]===p.id);if(!isCorrect)hint="Mindestens eine Zuordnung stimmt noch nicht.";}}else if(st.type==="classifyTwo"){const allClassified=st.statements.every(s=>w[s.id]!=="");if(!allClassified){hint="Bitte ordne alle Merkmale zu!";}else{isCorrect=st.statements.every(s=>w[s.id]===s.target);if(!isCorrect)hint="Mindestens ein Merkmal ist dem falschen Element zugeordnet.";}}
+        const prev=gameState.results[st.id]||{correct:false,attempts:0,points:0};prev.attempts++;if(isCorrect){const pts=Math.max(5,10-(prev.attempts-1)*2);if(!prev.correct){gameState.score+=pts;prev.points=pts;}prev.correct=true;gameState.results[st.id]=prev;updateScoreUI();renderProgressStrip();renderFeedback(true,st.explanation,prev.points);document.getElementById("btn-check").classList.add("hidden");const nextBtn=document.getElementById("btn-next");nextBtn.classList.remove("hidden");nextBtn.innerHTML=gameState.currentIndex===gameState.activeStations.length-1?"<span>Zur Gesamtauswertung 🏆</span>":"<span>Nächste Station →</span>";}else{gameState.results[st.id]=prev;renderProgressStrip();renderFeedback(false,hint,0);}}
+
+        function renderFeedback(success,text,pts){const fb=document.getElementById("feedback-area");fb.classList.remove("hidden","bg-emerald-50","border-emerald-600","bg-amber-50","border-amber-500");if(success){fb.classList.add("bg-emerald-50","border-emerald-600");fb.innerHTML=`<div class="flex items-start gap-3.5"><div class="w-10 h-10 rounded-xl bg-emerald-600 text-white font-bold text-xl flex items-center justify-center shrink-0">✓</div><div><div class="flex flex-wrap items-center gap-2 mb-1"><h4 class="font-display font-extrabold text-emerald-950 text-base">Hervorragend gelöst!</h4><span class="bg-amber-400 text-expedition-950 text-xs font-black px-2.5 py-0.5 rounded-full">+${pts} Punkte</span></div><p class="text-xs sm:text-sm text-emerald-900 leading-relaxed">${text}</p></div></div>`;}else{fb.classList.add("bg-amber-50","border-amber-500");fb.innerHTML=`<div class="flex items-start gap-3.5"><div class="w-10 h-10 rounded-xl bg-amber-500 text-expedition-950 font-bold text-xl flex items-center justify-center shrink-0">!</div><div><h4 class="font-display font-extrabold text-amber-950 text-base">Noch nicht ganz korrekt</h4><p class="text-xs sm:text-sm text-amber-900 mt-0.5">${text}</p><button onclick="openContextualArchive()" class="mt-2 text-xs font-extrabold underline text-expedition-950 hover:text-amber-700">→ Im Expeditions-Archiv nachschlagen</button></div></div>`;}}
+
+        function openArchive(){document.getElementById("archive-modal").classList.remove("hidden");switchArchiveTab("A");}
+        function openContextualArchive(){const st=gameState.activeStations[gameState.currentIndex];document.getElementById("archive-modal").classList.remove("hidden");switchArchiveTab(st?st.zone:"A");}
+        function closeArchive(){document.getElementById("archive-modal").classList.add("hidden");}
+        function switchArchiveTab(zoneKey){const tabColors={A:"bg-emerald-800",B:"bg-amber-700",C:"bg-orange-800"};["A","B","C"].forEach(k=>{const btn=document.getElementById("arch-tab-"+k);btn.className="arch-tab px-4 py-2 rounded-xl font-extrabold text-xs sm:text-sm transition shrink-0 "+(k===zoneKey?`${tabColors[k]} text-white shadow`:"bg-white text-slate-800 hover:bg-slate-200");});document.getElementById("archive-body").innerHTML=ARCHIVE_CONTENT[zoneKey];}
+
+        function showEvaluation(){clearInterval(gameState.timerId);document.getElementById("station-stage").classList.add("hidden");document.getElementById("result-screen").classList.remove("hidden");const totalStations=gameState.activeStations.length;const maxPts=totalStations*10;const solvedCount=gameState.activeStations.filter(st=>gameState.results[st.id]&&gameState.results[st.id].correct).length;document.getElementById("res-total-score").textContent=`${gameState.score} / ${maxPts}`;document.getElementById("res-solved-count").textContent=`${solvedCount} / ${totalStations}`;document.getElementById("res-time").textContent=formatTime(gameState.seconds);const pct=Math.round((gameState.score/maxPts)*100);let rank="Nachwuchs-Forscher/in";if(pct>=90)rank="Meister-Geograph/in";else if(pct>=75)rank="Klimazonen-Profi";else if(pct>=50)rank="Expeditions-Scout";document.getElementById("res-rank").textContent=rank;const zonesToRender=gameState.mode==="ALL"?["A","B","C"]:[gameState.mode];const zoneMeta={A:{name:"Zone A: Immergrüner Tropischer Regenwald",color:"bg-emerald-600",icon:"🌴"},B:{name:"Zone B: Savannen (Wechselfeuchte Tropen)",color:"bg-amber-500",icon:"🦁"},C:{name:"Zone C: Subtropische Wüsten & Desertifikation",color:"bg-orange-600",icon:"🏜️"}};const barsContainer=document.getElementById("zone-bars-container");barsContainer.innerHTML=zonesToRender.map(z=>{const zStations=gameState.activeStations.filter(s=>s.zone===z);const zMax=zStations.length*10;const zScore=zStations.reduce((sum,s)=>sum+((gameState.results[s.id]&&gameState.results[s.id].correct)?gameState.results[s.id].points:0),0);const zPct=Math.round((zScore/zMax)*100);const m=zoneMeta[z];return`<div><div class="flex justify-between items-center text-xs sm:text-sm font-bold mb-1.5"><span>${m.icon} ${m.name}</span><span>${zScore} / ${zMax} Pkt. (${zPct} %)</span></div><div class="w-full h-3.5 bg-slate-200 rounded-full overflow-hidden"><div class="h-full ${m.color} rounded-full transition-all duration-500" style="width: ${zPct}%"></div></div></div>`;}).join("");const wrongStations=[];const retryIndices=[];const summaryList=document.getElementById("station-summary-list");summaryList.innerHTML=gameState.activeStations.map((st,idx)=>{const res=gameState.results[st.id];const solved=res&&res.correct;if(!solved||res.attempts>1)wrongStations.push({st,solved,attempts:res?res.attempts:0});if(!solved)retryIndices.push(idx);return`<div class="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl border ${solved?'bg-slate-50 border-slate-200':'bg-amber-50 border-amber-300'}"><div class="flex items-center gap-2.5"><span>${st.zoneIcon}</span><div><p class="font-bold text-slate-900 text-xs sm:text-sm">${st.title}</p><p class="text-[11px] text-slate-500">${st.zoneName} • ${solved?`${res.attempts} Versuch(e)`:'Noch offen'}</p></div></div><span class="px-2.5 py-1 rounded-lg text-xs font-extrabold ${solved?'bg-emerald-600 text-white':'bg-amber-500 text-expedition-950'}">${solved?`+${res.points} Pkt.`:'0 Pkt.'}</span></div>`;}).join("");const recList=document.getElementById("recommendations-list");if(wrongStations.length===0){recList.innerHTML=`<p class="font-semibold text-emerald-900">🌟 Perfekte Leistung! Du hast alle Stationen fehlerfrei im ersten Versuch gemeistert.</p>`;}else{recList.innerHTML=wrongStations.map(item=>`<p>• <strong>${item.st.title} (${item.st.zoneName}):</strong> ${item.solved?`Im ${item.attempts}. Anlauf gelöst.`:'Noch nicht gelöst.'} Empfehlung: Wiederhole die Zusammenhänge im Expeditions-Archiv.</p>`).join("");}
+        const retryBtn=document.getElementById("btn-retry-wrong");if(retryIndices.length>0){retryBtn.classList.remove("hidden");gameState.retryIndices=retryIndices;}else{retryBtn.classList.add("hidden");}
+        document.getElementById("cert-name").textContent=gameState.playerName;document.getElementById("cert-date").textContent=`Datum: ${new Date().toLocaleDateString('de-DE')}`;const routeTitles={ALL:"EXPERTE / IN FÜR TROPEN, SAVANNEN & WÜSTEN",A:"EXPERTE / IN: TROPISCHER REGENWALD",B:"EXPERTE / IN: SAVANNEN (WECHSELFEUCHTE TROPEN)",C:"EXPERTE / IN: SUBTROPISCHE WÜSTEN"};document.getElementById("cert-title").textContent=routeTitles[gameState.mode];document.getElementById("cert-badges").innerHTML=zonesToRender.map(z=>{const m=zoneMeta[z];return`<span class="px-3 py-1.5 rounded-xl bg-white/10 border border-amber-400/40 text-xs font-bold text-amber-300">${m.icon} ${m.name.split(":")[1].trim()}</span>`;}).join("");}
+
+        function startRetryMode(){if(!gameState.retryIndices.length)return;gameState.retryMode=true;gameState.currentIndex=gameState.retryIndices[0];document.getElementById("result-screen").classList.add("hidden");document.getElementById("station-stage").classList.remove("hidden");startTimer();renderStation(gameState.currentIndex);}
+
+        function copyReport(){const totalStations=gameState.activeStations.length;const solvedCount=gameState.activeStations.filter(st=>gameState.results[st.id]&&gameState.results[st.id].correct).length;const text=`🧭 GEO-EXPEDITION – Auswertung\nForscher/in: ${gameState.playerName}\nPunktzahl: ${gameState.score} / ${totalStations*10} Punkte\nGelöste Stationen: ${solvedCount} / ${totalStations}\nZeit: ${formatTime(gameState.seconds)}`;const el=document.createElement("textarea");el.value=text;document.body.appendChild(el);el.select();document.execCommand("copy");document.body.removeChild(el);const lbl=document.getElementById("copy-label");lbl.textContent="Kopiert! ✓";setTimeout(()=>{lbl.textContent="Auswertung kopieren";},2000);}
+
+        function confirmReturnHome(){returnToStart();}
+
+        function returnToStart(){clearInterval(gameState.timerId);document.getElementById("game-header").classList.add("hidden");document.getElementById("station-stage").classList.add("hidden");document.getElementById("result-screen").classList.add("hidden");document.getElementById("start-screen").classList.remove("hidden");}
+    </script>
+</body>
+</html>
