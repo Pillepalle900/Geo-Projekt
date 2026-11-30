@@ -74,6 +74,11 @@ CREATE POLICY "allow_update_perf" ON team_performance FOR UPDATE USING (true);
 CREATE POLICY "allow_insert_history" ON answer_history FOR INSERT WITH CHECK (true);
 CREATE POLICY "allow_delete_perf" ON team_performance FOR DELETE USING (true);
 CREATE POLICY "allow_delete_history" ON answer_history FOR DELETE USING (true);
+
+-- Zugriffsrechte für den Publishable Key (sonst: "permission denied for table")
+GRANT USAGE ON SCHEMA public TO anon, authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON team_performance, answer_history TO anon, authenticated;
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated;
 ```
 
 **→ Klick "Run"** (oder Ctrl+Enter)
