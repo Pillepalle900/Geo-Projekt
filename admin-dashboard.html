@@ -158,20 +158,46 @@
         let adminLoggedIn = false;
         let pendingAction = null;
 
+        // Warte bis DataManager geladen ist
+        function waitForDataManager() {
+            return new Promise((resolve) => {
+                if (window.DataManager) {
+                    resolve();
+                } else {
+                    setTimeout(waitForDataManager, 100).then(resolve);
+                }
+            });
+        }
+
         // Admin-Login Check
         async function checkAdminCode() {
-            const code = document.getElementById('admin-code').value;
-            const isValid = await window.DataManager.validateAdminCode(code);
+            await waitForDataManager();
             
-            if (isValid) {
-                adminLoggedIn = true;
-                document.getElementById('admin-login').classList.add('hidden');
-                document.getElementById('dashboard').classList.remove('hidden');
-                startLiveUpdates();
-            } else {
-                document.getElementById('admin-error').textContent = 'Falscher Code!';
+            const code = document.getElementById('admin-code').value;
+            
+            if (!code) {
+                document.getElementById('admin-error').textContent = 'Bitte Code eingeben!';
                 document.getElementById('admin-error').classList.remove('hidden');
-                setTimeout(() => document.getElementById('admin-error').classList.add('hidden'), 3000);
+                return;
+            }
+            
+            try {
+                const isValid = await window.DataManager.validateAdminCode(code);
+                
+                if (isValid) {
+                    adminLoggedIn = true;
+                    document.getElementById('admin-login').classList.add('hidden');
+                    document.getElementById('dashboard').classList.remove('hidden');
+                    startLiveUpdates();
+                } else {
+                    document.getElementById('admin-error').textContent = 'Falscher Code!';
+                    document.getElementById('admin-error').classList.remove('hidden');
+                    setTimeout(() => document.getElementById('admin-error').classList.add('hidden'), 3000);
+                }
+            } catch (error) {
+                console.error('Login Error:', error);
+                document.getElementById('admin-error').textContent = 'Fehler beim Login!';
+                document.getElementById('admin-error').classList.remove('hidden');
             }
         }
 
@@ -182,52 +208,67 @@
         }
 
         async function updateLeaderboard() {
-            const teams = await window.DataManager.getAllTeams();
-            const leaderboardHTML = teams.map((team, index) => {
-                const rankClass = index === 0 ? 'rank-1' : index === 1 ? 'rank-2' : index === 2 ? 'rank-3' : '';
-                const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`;
+            try {
+                if (!window.DataManager) {
+                    console.error('DataManager not loaded yet');
+                    return;
+                }
                 
-                return `
-                    <div class="leaderboard-row p-4 sm:p-5 flex items-center justify-between hover:bg-white/10 transition">
-                        <div class="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
-                            <span class="font-display font-black text-lg sm:text-xl ${rankClass}">${medal}</span>
-                            <div class="min-w-0 flex-1">
-                                <p class="font-semibold text-sm sm:text-base truncate">${team.team_name || 'Unbekannt'}</p>
-                                <p class="text-xs text-slate-400">${team.current_zone || 'Start'}</p>
+                const teams = await window.DataManager.getAllTeams();
+                
+                if (!Array.isArray(teams)) {
+                    console.error('Teams is not an array:', teams);
+                    return;
+                }
+                
+                const leaderboardHTML = teams.map((team, index) => {
+                    const rankClass = index === 0 ? 'rank-1' : index === 1 ? 'rank-2' : index === 2 ? 'rank-3' : '';
+                    const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `#${index + 1}`;
+                    
+                    return `
+                        <div class="leaderboard-row p-4 sm:p-5 flex items-center justify-between hover:bg-white/10 transition">
+                            <div class="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
+                                <span class="font-display font-black text-lg sm:text-xl ${rankClass}">${medal}</span>
+                                <div class="min-w-0 flex-1">
+                                    <p class="font-semibold text-sm sm:text-base truncate">${team.team_name || 'Unbekannt'}</p>
+                                    <p class="text-xs text-slate-400">${team.current_zone || 'Start'}</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-4 sm:gap-6 text-right">
+                                <div>
+                                    <p class="text-xs text-slate-400">Fragen</p>
+                                    <p class="font-bold text-sm">${team.questions_answered || 0}</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-slate-400">Genauigkeit</p>
+                                    <p class="font-bold text-sm text-amber-400">${team.accuracy_percent || 0}%</p>
+                                </div>
+                                <div>
+                                    <p class="text-xs text-slate-400">Punkte</p>
+                                    <p class="font-display font-black text-lg sm:text-xl text-amber-400">${team.current_score || 0}</p>
+                                </div>
                             </div>
                         </div>
-                        <div class="flex items-center gap-4 sm:gap-6 text-right">
-                            <div>
-                                <p class="text-xs text-slate-400">Fragen</p>
-                                <p class="font-bold text-sm">${team.questions_answered || 0}</p>
-                            </div>
-                            <div>
-                                <p class="text-xs text-slate-400">Genauigkeit</p>
-                                <p class="font-bold text-sm text-amber-400">${team.accuracy_percent || 0}%</p>
-                            </div>
-                            <div>
-                                <p class="text-xs text-slate-400">Punkte</p>
-                                <p class="font-display font-black text-lg sm:text-xl text-amber-400">${team.current_score || 0}</p>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
+                    `;
+                }).join('');
 
-            document.getElementById('leaderboard-list').innerHTML = leaderboardHTML || '<div class="p-6 text-center text-slate-400">Keine Teams</div>';
+                document.getElementById('leaderboard-list').innerHTML = leaderboardHTML || '<div class="p-6 text-center text-slate-400">Keine Teams</div>';
 
-            // Update Stats
-            const totalTeams = teams.length;
-            const avgScore = totalTeams > 0 ? Math.round(teams.reduce((sum, t) => sum + (t.current_score || 0), 0) / totalTeams) : 0;
-            const totalQuestions = teams.reduce((sum, t) => sum + (t.questions_answered || 0), 0);
+                // Update Stats
+                const totalTeams = teams.length;
+                const avgScore = totalTeams > 0 ? Math.round(teams.reduce((sum, t) => sum + (t.current_score || 0), 0) / totalTeams) : 0;
+                const totalQuestions = teams.reduce((sum, t) => sum + (t.questions_answered || 0), 0);
 
-            document.getElementById('stat-active').textContent = totalTeams;
-            document.getElementById('stat-completed').textContent = teams.filter(t => t.current_zone === 'Fertig').length;
-            document.getElementById('stat-avg-score').textContent = avgScore;
-            document.getElementById('stat-total-questions').textContent = totalQuestions;
-            
-            const now = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-            document.getElementById('update-time').textContent = `Zuletzt: ${now}`;
+                document.getElementById('stat-active').textContent = totalTeams;
+                document.getElementById('stat-completed').textContent = teams.filter(t => t.current_zone === 'Fertig').length;
+                document.getElementById('stat-avg-score').textContent = avgScore;
+                document.getElementById('stat-total-questions').textContent = totalQuestions;
+                
+                const now = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                document.getElementById('update-time').textContent = `Zuletzt: ${now}`;
+            } catch (error) {
+                console.error('updateLeaderboard Error:', error);
+            }
         }
 
         // Daten löschen Bestätigung
