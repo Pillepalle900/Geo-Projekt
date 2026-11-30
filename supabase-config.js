@@ -1,10 +1,8 @@
-// 🔐 SUPABASE CONFIG - Editiere diese Datei mit deinen Credentials
-// Diese Datei wird zu GitHub gepusht, aber nur mit Platzhaltern!
-// Deine echten Credentials fügst du lokal ein NACH dem Clonen
+// 🔐 SUPABASE CONFIG - Deine Credentials sind hier eingetragen!
 
 const SUPABASE_CONFIG = {
-    url: 'YOUR_SUPABASE_URL_HERE',  // z.B. https://xxxxxx.supabase.co
-    key: 'YOUR_SUPABASE_ANON_KEY_HERE'  // Dein öffentlicher Anon Key von Supabase
+    url: 'https://hnaziegavufopjihchxs.supabase.co/',
+    key: 'sb_publishable_-bZO6-pMmsMNxq8GbmKXfg_1bbfJIVd'
 };
 
 export default SUPABASE_CONFIG;

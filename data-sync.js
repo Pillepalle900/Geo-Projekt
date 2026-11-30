@@ -4,8 +4,8 @@
 class SupabaseDataManager {
     constructor() {
         const config = window.SUPABASE_CONFIG || {
-            url: 'YOUR_SUPABASE_URL_HERE',
-            key: 'YOUR_SUPABASE_ANON_KEY_HERE'
+            url: 'https://hnaziegavufopjihchxs.supabase.co/',
+            key: 'sb_publishable_-bZO6-pMmsMNxq8GbmKXfg_1bbfJIVd'
         };
         this.supabaseUrl = config.url;
         this.supabaseKey = config.key;
