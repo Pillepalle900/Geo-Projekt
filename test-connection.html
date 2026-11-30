@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geo-Expedition Connection Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background: #0f1f1a; color: white; font-family: 'Inter', sans-serif; }
+        .log { background: rgba(0,0,0,0.5); padding: 15px; margin: 10px 0; border-radius: 8px; border-left: 4px solid #fbbf24; font-family: monospace; font-size: 12px; max-height: 400px; overflow-y: auto; }
+        .success { border-left-color: #34d399; }
+        .error { border-left-color: #f87171; }
+        .info { border-left-color: #60a5fa; }
+    </style>
+</head>
+<body class="p-8">
+    <div class="max-w-2xl mx-auto">
+        <h1 class="text-4xl font-bold mb-4">🧪 Geo-Expedition Connection Test</h1>
+        <p class="text-slate-300 mb-6">Diese Seite testet die Verbindung zu Supabase und dem Admin Dashboard</p>
+        
+        <div id="log-container"></div>
+        
+        <div class="mt-6 space-y-2">
+            <button onclick="testAll()" class="bg-amber-500 hover:bg-amber-400 text-black font-bold px-4 py-2 rounded">Start Test</button>
+            <button onclick="document.getElementById('log-container').innerHTML = ''" class="bg-slate-600 hover:bg-slate-700 text-white font-bold px-4 py-2 rounded">Clear</button>
+        </div>
+    </div>
+
+    <script src="supabase-config.js"></script>
+    <script src="data-sync.js"></script>
+    <script>
+        function log(message, type = 'info') {
+            const container = document.getElementById('log-container');
+            const logEl = document.createElement('div');
+            logEl.className = `log ${type}`;
+            logEl.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            container.appendChild(logEl);
+            console.log(`[${type}]`, message);
+        }
+
+        async function testAll() {
+            log('🧪 Test gestartet...', 'info');
+            
+            // Test 1: Supabase Config
+            log('1️⃣ Prüfe Supabase Config...', 'info');
+            if (window.SUPABASE_CONFIG) {
+                log(`✅ Config geladen: URL=${window.SUPABASE_CONFIG.url}`, 'success');
+                log(`✅ Key vorhanden: ${window.SUPABASE_CONFIG.key.substring(0, 20)}...`, 'success');
+            } else {
+                log('❌ SUPABASE_CONFIG nicht gefunden!', 'error');
+                return;
+            }
+            
+            // Test 2: DataManager
+            log('2️⃣ Prüfe DataManager...', 'info');
+            if (window.DataManager) {
+                log('✅ DataManager geladen', 'success');
+            } else {
+                log('❌ DataManager nicht geladen!', 'error');
+                return;
+            }
+            
+            // Test 3: Verbindung testen
+            log('3️⃣ Teste Supabase Verbindung...', 'info');
+            try {
+                const isConnected = await window.DataManager.testConnection();
+                if (isConnected) {
+                    log('✅ Verbindung zu Supabase erfolgreich!', 'success');
+                } else {
+                    log('❌ Verbindung zu Supabase fehlgeschlagen', 'error');
+                }
+            } catch (error) {
+                log(`❌ Verbindungsfehler: ${error.message}`, 'error');
+            }
+            
+            // Test 4: validateAdminCode
+            log('4️⃣ Teste Admin Code Validierung...', 'info');
+            try {
+                const isValid12345 = await window.DataManager.validateAdminCode('12345');
+                log(`Code '12345' ist ${isValid12345 ? 'gültig ✅' : 'ungültig ❌'}`, isValid12345 ? 'success' : 'error');
+                
+                const isValidWrong = await window.DataManager.validateAdminCode('wrong');
+                log(`Code 'wrong' ist ${isValidWrong ? 'gültig' : 'ungültig ✅'}`, isValidWrong ? 'error' : 'success');
+            } catch (error) {
+                log(`❌ Code Validierung Fehler: ${error.message}`, 'error');
+            }
+            
+            // Test 5: Teams abrufen
+            log('5️⃣ Rufe alle Teams ab...', 'info');
+            try {
+                const teams = await window.DataManager.getAllTeams();
+                log(`✅ ${teams.length} Teams gefunden`, 'success');
+                teams.slice(0, 3).forEach((team, i) => {
+                    log(`   Team ${i+1}: ${team.team_name} - ${team.current_score} Punkte`, 'info');
+                });
+            } catch (error) {
+                log(`❌ Teams abrufen Fehler: ${error.message}`, 'error');
+            }
+            
+            // Test 6: Team registrieren
+            log('6️⃣ Teste Team Registrierung...', 'info');
+            try {
+                const testTeamName = `Test-Team-${Date.now()}`;
+                const success = await window.DataManager.registerOrUpdateTeam(testTeamName);
+                if (success) {
+                    log(`✅ Team '${testTeamName}' registriert`, 'success');
+                } else {
+                    log(`❌ Team Registrierung fehlgeschlagen`, 'error');
+                }
+            } catch (error) {
+                log(`❌ Team Registrierung Fehler: ${error.message}`, 'error');
+            }
+            
+            log('✅ Test abgeschlossen!', 'success');
+        }
+        
+        // Auto-Test beim Laden
+        window.addEventListener('load', () => {
+            setTimeout(() => {
+                log('⏳ Warte 1 Sekunde vor Auto-Test...', 'info');
+                setTimeout(() => testAll(), 1000);
+            }, 500);
+        });
+    </script>
+</body>
+</html>
