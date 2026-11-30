@@ -677,7 +677,11 @@
 
 
         // 3. GAME STATE
-        let gameState = {playerName:"Forscher/in",mode:"ALL",activeStations:[],currentIndex:0,score:0,seconds:0,timerId:null,results:{},workState:{},retryMode:false,retryIndices:[]};
+        // 🔴 IMPORT GAME DATA MANAGER (am Anfang des Scripts)
+        import GameDataManager from './game-data.js';
+        const dataManager = new GameDataManager();
+
+        let gameState = {playerName:"Forscher/in",mode:"ALL",activeStations:[],currentIndex:0,score:0,seconds:0,timerId:null,results:{},workState:{},retryMode:false,retryIndices:[],sessionId:null};
 
         function startExpedition(mode){const rawName=document.getElementById("player-name").value.trim();gameState.playerName=rawName||"Forscher/in";gameState.mode=mode;gameState.retryMode=false;gameState.score=0;gameState.seconds=0;gameState.results={};gameState.workState={};if(mode==="ALL"){gameState.activeStations=[...STATIONS];document.getElementById("header-mode-pill").textContent="Komplette Expedition (15)";}else{gameState.activeStations=STATIONS.filter(s=>s.zone===mode);const labels={A:"Gruppe A: Tropen",B:"Gruppe B: Savannen",C:"Gruppe C: Wüsten"};document.getElementById("header-mode-pill").textContent=labels[mode];}
         gameState.activeStations.forEach(st=>initStationWorkState(st));document.getElementById("header-player-name").textContent=`Forscher/in: ${gameState.playerName}`;document.getElementById("start-screen").classList.add("hidden");document.getElementById("result-screen").classList.add("hidden");document.getElementById("game-header").classList.remove("hidden");document.getElementById("station-stage").classList.remove("hidden");gameState.currentIndex=0;updateScoreUI();startTimer();renderStation(0);}
