@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <title>Button Debug Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #f0f0f0; }
+        .log { background: white; padding: 20px; border-radius: 8px; margin: 10px 0; }
+        button { padding: 10px 20px; margin: 10px; cursor: pointer; font-size: 16px; }
+        .success { background: green; color: white; }
+        .error { background: red; color: white; }
+    </style>
+</head>
+<body>
+    <h1>🧪 Button Debug Test</h1>
+    
+    <div class="log">
+        <h2>Test 1: Simple onclick Button</h2>
+        <button onclick="handleClick('Test1')">Test Button 1</button>
+        <div id="log1"></div>
+    </div>
+
+    <div class="log">
+        <h2>Test 2: startExpedition Function</h2>
+        <input type="text" id="player-name" value="Tester" placeholder="Spieler Name">
+        <button onclick="startExpedition('ALL')">Start ALL</button>
+        <button onclick="startExpedition('A')">Start A</button>
+        <button onclick="startExpedition('B')">Start B</button>
+        <button onclick="startExpedition('C')">Start C</button>
+        <div id="log2"></div>
+    </div>
+
+    <div class="log">
+        <h2>Console Output</h2>
+        <div id="console-log" style="background: #000; color: #0f0; padding: 10px; border-radius: 4px; font-family: monospace; white-space: pre; height: 200px; overflow-y: auto;"></div>
+    </div>
+
+    <script>
+        // Redirect console.log to the page
+        let logMessages = [];
+        const originalLog = console.log;
+        console.log = (...args) => {
+            originalLog(...args);
+            logMessages.push(args.join(' '));
+            document.getElementById('console-log').textContent = logMessages.join('\n');
+        };
+
+        // Test function
+        function handleClick(test) {
+            console.log(`✅ ${test} clicked!`);
+            document.getElementById('log1').innerHTML = `<p class="success">✅ Button works!</p>`;
+        }
+
+        // Minimal gameState for testing
+        let gameState = {
+            playerName: "Forscher/in",
+            mode: "ALL",
+            activeStations: [],
+            currentIndex: 0,
+            score: 0,
+            seconds: 0,
+            timerId: null,
+            results: {},
+            workState: {},
+            retryMode: false,
+            retryIndices: []
+        };
+
+        // Minimal STATIONS data
+        const STATIONS = [
+            { id: "1", zone: "A", zoneIcon: "🌴", zoneName: "Zone A", title: "Test Station A", type: "dropdownSentence" },
+            { id: "2", zone: "B", zoneIcon: "🦁", zoneName: "Zone B", title: "Test Station B", type: "dropdownSentence" },
+            { id: "3", zone: "C", zoneIcon: "🏜️", zoneName: "Zone C", title: "Test Station C", type: "dropdownSentence" },
+        ];
+
+        // Test startExpedition
+        function startExpedition(mode) {
+            console.log(`📢 startExpedition called with mode: ${mode}`);
+            
+            const rawName = document.getElementById("player-name").value.trim();
+            gameState.playerName = rawName || "Forscher/in";
+            gameState.mode = mode;
+            gameState.retryMode = false;
+            gameState.score = 0;
+            gameState.seconds = 0;
+            gameState.results = {};
+            gameState.workState = {};
+            
+            if (mode === "ALL") {
+                gameState.activeStations = [...STATIONS];
+                console.log(`✅ Setting ${STATIONS.length} stations for ALL mode`);
+            } else {
+                gameState.activeStations = STATIONS.filter(s => s.zone === mode);
+                console.log(`✅ Setting ${gameState.activeStations.length} stations for mode ${mode}`);
+            }
+            
+            console.log(`📊 GameState updated:`, gameState);
+            document.getElementById('log2').innerHTML = `<p class="success">✅ startExpedition('${mode}') executed!</p><pre>${JSON.stringify(gameState, null, 2)}</pre>`;
+        }
+
+        // Test on page load
+        console.log("🚀 Button Debug Page Loaded");
+        console.log("🧪 Testing onclick functionality...");
+    </script>
+</body>
+</html>
