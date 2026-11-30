@@ -53,6 +53,8 @@ CREATE POLICY "allow_read_history" ON answer_history FOR SELECT USING (true);
 CREATE POLICY "allow_insert_perf" ON team_performance FOR INSERT WITH CHECK (true);
 CREATE POLICY "allow_update_perf" ON team_performance FOR UPDATE USING (true);
 CREATE POLICY "allow_insert_history" ON answer_history FOR INSERT WITH CHECK (true);
+CREATE POLICY "allow_delete_perf" ON team_performance FOR DELETE USING (true);
+CREATE POLICY "allow_delete_history" ON answer_history FOR DELETE USING (true);
 ```
 
 **→ Klick "Run"**

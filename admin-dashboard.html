@@ -157,6 +157,7 @@
     <script>
         let adminLoggedIn = false;
         let pendingAction = null;
+        const esc = (v) => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
         console.log('🔍 Admin Dashboard Script geladen');
         
@@ -227,8 +228,8 @@
                             <div class="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
                                 <span class="font-display font-black text-lg sm:text-xl ${rankClass}">${medal}</span>
                                 <div class="min-w-0 flex-1">
-                                    <p class="font-semibold text-sm sm:text-base truncate">${team.team_name || 'Unbekannt'}</p>
-                                    <p class="text-xs text-slate-400">${team.current_zone || 'Start'}</p>
+                                    <p class="font-semibold text-sm sm:text-base truncate">${esc(team.team_name || 'Unbekannt')}</p>
+                                    <p class="text-xs text-slate-400">${esc(team.current_zone || 'Start')}</p>
                                 </div>
                             </div>
                             <div class="flex items-center gap-4 sm:gap-6 text-right">
@@ -282,7 +283,7 @@
                     alert('✅ Alle Daten gelöscht!');
                     updateLeaderboard();
                 } else {
-                    alert('❌ Fehler beim Löschen');
+                    alert('❌ Löschen fehlgeschlagen. In Supabase fehlt vermutlich die DELETE-Policy (siehe YOUR_NEXT_STEPS.md).');
                 }
             }
             closeConfirm();
