@@ -1,237 +1,268 @@
-// 🌐 Supabase Real-Time Data Manager
+// 🌐 Supabase Real-Time Data Manager - VOLLSTÄNDIGE IMPLEMENTATION
 // Synchronisiert Daten LIVE zwischen allen Geräten
 
 class SupabaseDataManager {
     constructor() {
-        this.supabaseUrl = 'https://YOUR_SUPABASE_URL.supabase.co';
-        this.supabaseKey = 'YOUR_SUPABASE_ANON_KEY';
-        this.listeners = [];
-        this.sessionId = null;
-        this.initializeSync();
-    }
-
-    initializeSync() {
-        // Starte Polling für Live-Updates (wenn WebSocket nicht verfügbar)
-        setInterval(() => this.pollUpdates(), 2000);
-    }
-
-    // 1. SPIELER REGISTRIEREN
-    async registerPlayer(playerName, teamName) {
-        try {
-            const response = await fetch(
-                `${this.supabaseUrl}/rest/v1/game_sessions`,
-                {
-                    method: 'POST',
-                    headers: {
-                        'apikey': this.supabaseKey,
-                        'Content-Type': 'application/json',
-                        'Prefer': 'return=representation'
-                    },
-                    body: JSON.stringify({
-                        player_name: playerName,
-                        team_name: teamName,
-                        status: 'active',
-                        score: 0,
-                        stations_completed: 0,
-                        created_at: new Date().toISOString()
-                    })
-                }
-            );
-
-            if (!response.ok) throw new Error('Fehler bei Spieler-Registrierung');
-            const data = await response.json();
-            this.sessionId = data[0].id;
-            return this.sessionId;
-        } catch (error) {
-            console.error('Registrierungs-Fehler:', error);
-            return null;
-        }
-    }
-
-    // 2. ZONE SETZEN
-    async recordZone(sessionId, zone) {
-        try {
-            await fetch(
-                `${this.supabaseUrl}/rest/v1/game_sessions?id=eq.${sessionId}`,
-                {
-                    method: 'PATCH',
-                    headers: {
-                        'apikey': this.supabaseKey,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ zone: zone })
-                }
-            );
-            this.notifyListeners();
-        } catch (error) {
-            console.error('Zone-Fehler:', error);
-        }
-    }
-
-    // 3. ANTWORT SPEICHERN
-    async recordAnswer(sessionId, stationId, questionId, answer, correct, timeSpent) {
-        try {
-            await fetch(
-                `${this.supabaseUrl}/rest/v1/game_answers`,
-                {
-                    method: 'POST',
-                    headers: {
-                        'apikey': this.supabaseKey,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        session_id: sessionId,
-                        station_id: stationId,
-                        question_id: questionId,
-                        answer: answer,
-                        correct: correct,
-                        time_spent: timeSpent,
-                        created_at: new Date().toISOString()
-                    })
-                }
-            );
-        } catch (error) {
-            console.error('Answer-Fehler:', error);
-        }
-    }
-
-    // 4. SCORE AKTUALISIEREN
-    async updateScore(sessionId, score, stationsCompleted) {
-        try {
-            await fetch(
-                `${this.supabaseUrl}/rest/v1/game_sessions?id=eq.${sessionId}`,
-                {
-                    method: 'PATCH',
-                    headers: {
-                        'apikey': this.supabaseKey,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        score: score,
-                        stations_completed: stationsCompleted,
-                        updated_at: new Date().toISOString()
-                    })
-                }
-            );
-            this.notifyListeners();
-        } catch (error) {
-            console.error('Score-Update Fehler:', error);
-        }
-    }
-
-    // 5. SPIEL FERTIGSTELLEN
-    async completeSession(sessionId, finalScore) {
-        try {
-            await fetch(
-                `${this.supabaseUrl}/rest/v1/game_sessions?id=eq.${sessionId}`,
-                {
-                    method: 'PATCH',
-                    headers: {
-                        'apikey': this.supabaseKey,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        status: 'completed',
-                        final_score: finalScore,
-                        completed_at: new Date().toISOString()
-                    })
-                }
-            );
-            this.notifyListeners();
-        } catch (error) {
-            console.error('Completion-Fehler:', error);
-        }
-    }
-
-    // 6. ALLE SESSIONS ABRUFEN
-    async getAllSessions() {
-        try {
-            const response = await fetch(
-                `${this.supabaseUrl}/rest/v1/game_sessions?select=*&order=score.desc`,
-                {
-                    headers: {
-                        'apikey': this.supabaseKey
-                    }
-                }
-            );
-            if (!response.ok) throw new Error('Fehler beim Abrufen');
-            return await response.json();
-        } catch (error) {
-            console.error('Abruf-Fehler:', error);
-            return [];
-        }
-    }
-
-    // 7. STATISTIKEN BERECHNEN
-    async calculateStats() {
-        const sessions = await this.getAllSessions();
-        
-        const activeSessions = sessions.filter(s => s.status === 'active');
-        const completedSessions = sessions.filter(s => s.status === 'completed');
-        
-        const avgScore = completedSessions.length > 0
-            ? (completedSessions.reduce((sum, s) => sum + (s.final_score || 0), 0) / completedSessions.length).toFixed(0)
-            : 0;
-
-        return {
-            activeSessions: activeSessions,
-            completedSessions: completedSessions,
-            allSessions: sessions,
-            avgScore: avgScore,
-            totalSessions: sessions.length
+        const config = window.SUPABASE_CONFIG || {
+            url: 'YOUR_SUPABASE_URL_HERE',
+            key: 'YOUR_SUPABASE_ANON_KEY_HERE'
         };
+        this.supabaseUrl = config.url;
+        this.supabaseKey = config.key;
+        this.teamName = null;
+        this.updateInterval = setInterval(() => this.pollUpdates(), 2000);
     }
 
-    // 8. ALLE DATEN LÖSCHEN
-    async clearAllData() {
+    // 1. TEAM REGISTRIEREN ODER AKTUALISIEREN
+    async registerOrUpdateTeam(teamName) {
         try {
-            const response = await fetch(
-                `${this.supabaseUrl}/rest/v1/game_sessions`,
+            this.teamName = teamName;
+            
+            const getResponse = await fetch(
+                `${this.supabaseUrl}/rest/v1/team_performance?team_name=eq.${encodeURIComponent(teamName)}`,
                 {
-                    method: 'DELETE',
+                    method: 'GET',
                     headers: {
-                        'apikey': this.supabaseKey
+                        'apikey': this.supabaseKey,
+                        'Content-Type': 'application/json'
                     }
                 }
             );
-            
-            await fetch(
-                `${this.supabaseUrl}/rest/v1/game_answers`,
-                {
-                    method: 'DELETE',
-                    headers: {
-                        'apikey': this.supabaseKey
+
+            const existing = await getResponse.json();
+
+            if (!Array.isArray(existing) || existing.length === 0) {
+                // Team existiert nicht, erstelle es
+                const createResponse = await fetch(
+                    `${this.supabaseUrl}/rest/v1/team_performance`,
+                    {
+                        method: 'POST',
+                        headers: {
+                            'apikey': this.supabaseKey,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            team_name: teamName,
+                            current_score: 0,
+                            questions_answered: 0,
+                            correct_answers: 0,
+                            accuracy_percent: 0,
+                            time_spent_seconds: 0,
+                            current_zone: 'Start'
+                        })
                     }
-                }
-            );
-            
-            this.notifyListeners();
+                );
+                if (!createResponse.ok) throw new Error('Team-Erstellung fehlgeschlagen');
+            }
             return true;
         } catch (error) {
-            console.error('Delete-Fehler:', error);
+            console.error('Team-Fehler:', error);
             return false;
         }
     }
 
-    // LIVE UPDATES
-    onDataChange(callback) {
-        this.listeners.push(callback);
-    }
+    // 2. ANTWORT SPEICHERN
+    async recordAnswer(zone, question, answer, isCorrect, timeSeconds) {
+        try {
+            await fetch(
+                `${this.supabaseUrl}/rest/v1/answer_history`,
+                {
+                    method: 'POST',
+                    headers: {
+                        'apikey': this.supabaseKey,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        team_name: this.teamName,
+                        zone: zone,
+                        question: question,
+                        answer: answer,
+                        correct: isCorrect,
+                        time_seconds: timeSeconds
+                    })
+                }
+            );
 
-    async pollUpdates() {
-        const stats = await this.calculateStats();
-        this.notifyListeners(stats);
-    }
-
-    notifyListeners(stats) {
-        this.listeners.forEach(callback => {
-            try {
-                callback(stats);
-            } catch (e) {
-                console.error('Listener-Fehler:', e);
+            // Punktestand aktualisieren
+            if (isCorrect) {
+                await this.updateTeamScore(10, 1, timeSeconds);
+            } else {
+                await this.updateTeamScore(0, 1, timeSeconds);
             }
-        });
+            return true;
+        } catch (error) {
+            console.error('Antwort-Fehler:', error);
+            return false;
+        }
+    }
+
+    // 3. TEAM-SCORE AKTUALISIEREN
+    async updateTeamScore(pointsToAdd, questionsAnswered, timeSpent) {
+        try {
+            // Hole aktuelle Daten
+            const getResponse = await fetch(
+                `${this.supabaseUrl}/rest/v1/team_performance?team_name=eq.${encodeURIComponent(this.teamName)}`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'apikey': this.supabaseKey
+                    }
+                }
+            );
+
+            const teams = await getResponse.json();
+            if (!teams[0]) return false;
+
+            const team = teams[0];
+            const newScore = (team.current_score || 0) + pointsToAdd;
+            const newQuestionsAnswered = (team.questions_answered || 0) + questionsAnswered;
+            const newTimeSpent = (team.time_spent_seconds || 0) + timeSpent;
+
+            // Aktualisiere Team
+            await fetch(
+                `${this.supabaseUrl}/rest/v1/team_performance?team_name=eq.${encodeURIComponent(this.teamName)}`,
+                {
+                    method: 'PATCH',
+                    headers: {
+                        'apikey': this.supabaseKey,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        current_score: newScore,
+                        questions_answered: newQuestionsAnswered,
+                        time_spent_seconds: newTimeSpent,
+                        accuracy_percent: newQuestionsAnswered > 0 ? Math.round(((team.correct_answers || 0) / newQuestionsAnswered) * 100) : 0,
+                        last_activity: new Date().toISOString()
+                    })
+                }
+            );
+
+            return true;
+        } catch (error) {
+            console.error('Score-Update Fehler:', error);
+            return false;
+        }
+    }
+
+    // 4. ZONE AKTUALISIEREN
+    async updateCurrentZone(zoneName) {
+        try {
+            await fetch(
+                `${this.supabaseUrl}/rest/v1/team_performance?team_name=eq.${encodeURIComponent(this.teamName)}`,
+                {
+                    method: 'PATCH',
+                    headers: {
+                        'apikey': this.supabaseKey,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        current_zone: zoneName,
+                        last_activity: new Date().toISOString()
+                    })
+                }
+            );
+            return true;
+        } catch (error) {
+            console.error('Zone-Update Fehler:', error);
+            return false;
+        }
+    }
+
+    // 5. ALLE TEAMS ABRUFEN (für Admin-Dashboard)
+    async getAllTeams() {
+        try {
+            const response = await fetch(
+                `${this.supabaseUrl}/rest/v1/team_performance?order=current_score.desc`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'apikey': this.supabaseKey
+                    }
+                }
+            );
+
+            if (!response.ok) throw new Error('Teams abrufen fehlgeschlagen');
+            return await response.json();
+        } catch (error) {
+            console.error('getAllTeams Fehler:', error);
+            return [];
+        }
+    }
+
+    // 6. ALLE DATEN LÖSCHEN (Admin-Funktion)
+    async deleteAllData() {
+        try {
+            // Lösche alle Einträge (nicht die Tabellen selbst)
+            await fetch(
+                `${this.supabaseUrl}/rest/v1/answer_history`,
+                {
+                    method: 'DELETE',
+                    headers: {
+                        'apikey': this.supabaseKey
+                    }
+                }
+            );
+
+            await fetch(
+                `${this.supabaseUrl}/rest/v1/team_performance`,
+                {
+                    method: 'DELETE',
+                    headers: {
+                        'apikey': this.supabaseKey
+                    }
+                }
+            );
+
+            return true;
+        } catch (error) {
+            console.error('Löschen fehlgeschlagen:', error);
+            return false;
+        }
+    }
+
+    // 7. POLLING für Live-Updates
+    async pollUpdates() {
+        if (!this.teamName) return;
+        
+        try {
+            const teams = await this.getAllTeams();
+            // Dispatch Event für UI-Update
+            window.dispatchEvent(new CustomEvent('teamsUpdated', { detail: teams }));
+        } catch (error) {
+            console.error('Poll-Fehler:', error);
+        }
+    }
+
+    // 8. ADMIN LOGIN VALIDIEREN
+    async validateAdminCode(code) {
+        // Hardcoded Admin-Code (in Produktion: von Supabase laden)
+        const ADMIN_CODE = '12345';
+        return code === ADMIN_CODE;
+    }
+
+    // 9. VERBINDUNG TESTEN
+    async testConnection() {
+        try {
+            const response = await fetch(
+                `${this.supabaseUrl}/rest/v1/team_performance?limit=1`,
+                {
+                    method: 'GET',
+                    headers: {
+                        'apikey': this.supabaseKey
+                    }
+                }
+            );
+            return response.ok;
+        } catch (error) {
+            console.error('Verbindungstest fehlgeschlagen:', error);
+            return false;
+        }
+    }
+
+    destroy() {
+        clearInterval(this.updateInterval);
     }
 }
 
-export default SupabaseDataManager;
+// Global verfügbar machen
+window.DataManager = new SupabaseDataManager();

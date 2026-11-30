@@ -1,0 +1,11 @@
+# 🔐 SECRETS - Nur die .env Dateien ignorieren!
+# supabase-config.js braucht gepusht zu werden (ist für GitHub Pages nötig)
+.env
+.env.local
+*.secret
+
+# Node/Build
+node_modules/
+dist/
+.DS_Store
+*.log
